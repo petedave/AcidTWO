@@ -3,6 +3,8 @@
 Two independent acid voices. One pattern sequencer. AcidTWO turns the M-VAVE FM-1 into a dual-voice acid synth:
 play it from the panel, sequence both voices together, or send each voice its own MIDI channel.
 
+![AcidTWO home overview with two independently controlled voices](img/acidtwo-overview.png "The AcidTWO overview on the FM-1")
+
 Version {{VERSION}}. Installing is at your own risk. Back up your patterns first; the installer can restore the
 FM-1's stock firmware.
 

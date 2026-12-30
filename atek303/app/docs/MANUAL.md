@@ -3,6 +3,8 @@
 AcidTWO is a dual-voice acid synth and pattern sequencer for the M-VAVE FM-1. It uses two
 independently editable ATEK303 voices, routed by MIDI channel, with shared effects.
 
+![AcidTWO home overview with two independently controlled voices](img/acidtwo-overview.png "The AcidTWO overview on the FM-1")
+
 ## Get started
 
 - [Try it in the browser](../emu/). The emulator runs the firmware with sound; you do not need an FM-1.
