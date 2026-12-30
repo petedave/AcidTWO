@@ -15,6 +15,7 @@ mirror = true                  # la pantalla y el panel en el navegador por USB 
 words = "words.tsv"
 include = ["dsp"]
 o2 = ["dsp/atek_voice.c", "dsp/acid_pattern.c", "dsp/fx.c", "dsp/room.c"]   # el motor, el generador y los efectos, a -O2
+audio_ahead = true              # one block of headroom for render spikes; adds 5.8 ms output latency
 # the site
 title = "AcidTWO"
 tagline = "Dual-voice acid synth for the M-VAVE FM-1"

@@ -137,4 +137,5 @@ browser loads the new app.
 
 Back up the FM-1 before replacing its firmware. The device firmware package produced by the build
 is `app/build/AcidTWO.fwsc`; follow the FM-1's usual update process to install it. For build details
-and the full ATEK303 feature history, see [README.md](./README.md).
+and the full ATEK303 feature history, see [README.md](./README.md). Version 1.0.2 adds one audio
+block (5.8 ms) of output latency to provide extra headroom for brief render spikes.

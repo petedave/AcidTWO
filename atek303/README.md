@@ -42,8 +42,11 @@ Try the [browser emulator](https://petedave.github.io/AcidTWO/emu/), install fro
 
 ## ATEK303 baseline (version 1.7.3, 2026-12-29)
 
-AcidTWO's first public firmware package is version 1.0.0. The ATEK303 baseline this fork started
-from was version 1.7.3, released for the FM-1 and SMK-37 PRO with a separate package for each.
+AcidTWO 1.0.2 enables fm1-base's audio-ahead rendering mode. It gives brief render spikes an extra
+256-frame block of headroom at the cost of 5.8 ms of audio latency; hardware testing is still needed
+to confirm whether this reduces the reported clicks. AcidTWO's first public firmware package was
+version 1.0.0. The ATEK303 baseline this fork started from was version 1.7.3, released for the FM-1
+and SMK-37 PRO with a separate package for each.
 That baseline added SEQUENCER ON/OFF and passed the computer's clock through the SMK-37 MIDI OUT;
 1.7.2 added
 CONTRAST with any color and SCENE; 1.7.1 added the full screen reader on the SMK-37. Javier tested
