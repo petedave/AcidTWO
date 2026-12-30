@@ -1,15 +1,20 @@
-# ATEK303
+# AcidTWO
 
-A TB-303 style acid machine for the M-VAVE FM-1, with its own pattern generator: press PLAY and a line plays.
+Two independent acid voices. One pattern sequencer. AcidTWO turns the M-VAVE FM-1 into a dual-voice acid synth:
+play it from the panel, sequence both voices together, or send each voice its own MIDI channel.
 
-Version {{VERSION}}. Installing is at your own risk; the installer can put M-VAVE's own firmware back.
+Version {{VERSION}}. Installing is at your own risk. Back up your patterns first; the installer can restore the
+FM-1's stock firmware.
 
-- [Try it in the browser](../play/): the same code the FM-1 runs, with sound. No FM-1 needed.
-- [Install](install/): from Chrome or Edge, with the FM-1 connected by USB.
-- [Back up your presets](backup/): before you change firmware, and to put them back after.
-- [Cheat sheet](../cheatsheet/): every button and page on one sheet.
-- [Download {{PKG}}](firmware/{{PKG}}): for the command-line installer, `python3 tools/fm1_install.py {{PKG}}`.
-- [Source](https://github.com/animatek/FM1-Animatek): GPL-3.0-or-later. Built on fm1-base (Charles Vestal) and
-  felucca-bsp, from Felucca by Leo Kuroshita, Hügelton Instruments.
+- [Play AcidTWO](emu/): run the same firmware in your browser, with sound; no FM-1 needed.
+- [Install on an FM-1](install/): connect by USB and use Chrome or Edge.
+- [User guide](manual/): MIDI setup, voice screens, presets, sequencing, and controls.
+- [Back up or restore patterns](backup/): save your patterns before changing firmware.
+- [Download {{PKG}}](firmware/{{PKG}}): the installable firmware package.
+- [Cheat sheet](https://github.com/petedave/AcidTWO/blob/main/atek303/cheatsheet/atek303-cheatsheet.pdf):
+  the FM-1 buttons and pages at a glance.
+- [Source code](https://github.com/petedave/AcidTWO): GPL-3.0-or-later. Built on fm1-base and
+  felucca-bsp; see the [credits](https://github.com/petedave/AcidTWO/blob/main/atek303/art/CREDITS.md).
 
-M-VAVE and FM-1 are trademarks of their owners; TB-303 of Roland Corporation. ATEK303 is not affiliated with either.
+M-VAVE and FM-1 are trademarks of their owners. AcidTWO is an independent community project and is not affiliated
+with M-VAVE.

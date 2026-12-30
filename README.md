@@ -1,55 +1,55 @@
-# FM1-Animatek
+# AcidTWO
 
-Everything about the **M-VAVE FM-1** in one place: an emulator for testing firmware without the
-synth, community firmware to study, recovery instructions for a bricked FM-1, and above all,
-the path to creating **Animatek firmware**.
+**A dual-voice acid synth and pattern sequencer for the M-VAVE FM-1.**
 
-Started on 2026-11-06, before the FM-1 arrived: everything is tested in the emulator first.
+<p align="center">
+  <a href="https://petedave.github.io/AcidTWO/emu/">▶ Play AcidTWO in your browser</a>
+  · <a href="https://petedave.github.io/AcidTWO/install/">Install on an FM-1</a>
+  · <a href="https://petedave.github.io/AcidTWO/manual/">User guide</a>
+  · <a href="https://petedave.github.io/AcidTWO/firmware/acidtwo-1.0.0.fwsc">Download firmware</a>
+</p>
 
-## Where to start
+![AcidTWO on the FM-1](atek303/art/screen.png)
 
-| I want to… | Read |
-| --- | --- |
-| Understand how FM-1 firmware works and how it is built | [docs/01-como-funciona.md](docs/01-como-funciona.md) |
-| Test firmware on a computer or in Bitwig | [docs/02-emulador.md](docs/02-emulador.md) and [emulador/](emulador/README.md) |
-| Recover an FM-1 that will not boot | [docs/03-rescate.md](docs/03-rescate.md) |
-| See available firmware, what is popular, and how it is made (AMB-1, Mutable, etc.) | [docs/04-firmwares-existentes.md](docs/04-firmwares-existentes.md) |
-| Read Animatek firmware ideas, including what is and is not possible | [docs/05-ideas-animatek.md](docs/05-ideas-animatek.md) |
-| Learn about the M-VAVE SMK-37 PRO: Wine compatibility, its SysEx protocol, and captures | [docs/06-smk37-pro.md](docs/06-smk37-pro.md) and [smk37/](smk37/) |
-| Download firmware | [firmwares/](firmwares/README.md) |
-| **AcidTWO**, our dual-voice acid firmware based on ATEK303: features and build instructions | [atek303/README.md](atek303/README.md) · [cheat sheet](https://animatek.github.io/FM1-Animatek/atek303/cheatsheet/) · [play it in the browser](https://animatek.github.io/FM1-Animatek/atek303/play/) |
+AcidTWO is based on the ATEK303 voice engine. Play two independent sounds from separate MIDI
+channels, sequence them together, and shape the result with shared effects.
 
-AcidTWO runs both voices at 2× oversampling with an anti-alias filter tuned to meet the FM-1 audio
-deadline; see [atek303/README.md](atek303/README.md).
+## Get started
 
-## Folders
+- **Try it first:** open the [browser emulator](https://petedave.github.io/AcidTWO/emu/). No FM-1
+  is needed; use Chrome or Edge for the best browser support.
+- **Install it:** connect the FM-1 over USB and open the
+  [web installer](https://petedave.github.io/AcidTWO/install/) in Chrome or Edge. Back up your
+  patterns first with the [backup page](https://petedave.github.io/AcidTWO/backup/).
+- **Learn the controls:** read the online [user guide](https://petedave.github.io/AcidTWO/manual/)
+  or the [guide in this repository](atek303/USER-GUIDE.md).
+- **Get the firmware package:** download
+  [AcidTWO 1.0.0](https://petedave.github.io/AcidTWO/firmware/acidtwo-1.0.0.fwsc).
 
+## What makes AcidTWO different?
+
+- Two independently editable voices listen on MIDI channels 3 and 4 by default.
+- Pick a different named sound for each voice without changing the other voice or the pattern.
+- Use the internal sequencer for both voices, or play them from an external MIDI sequencer.
+- Browse the current sounds and edit each voice from the overview and voice screens.
+- Save patterns with both voice sounds, effects, and sequence settings.
+
+## Build from source
+
+The firmware source is in [`atek303/app/`](atek303/app/), with build instructions in
+[`atek303/README.md`](atek303/README.md). On macOS, the included fm1-base build setup uses Docker
+for the Linux JieLi toolchain.
+
+```sh
+cd atek303
+./build.sh
 ```
-docs/          research and notes (in Spanish)
-emulador/      how to build and use fm1-emu here (Linux, Bitwig)
-firmwares/     how to download firmware; downloads go in firmwares/descargas/ (outside Git)
-backups/       full flash backups of our FM-1, once it arrives (outside Git)
-herramientas/  clonar-terceros.sh: clones all third-party code into terceros/
-terceros/      cloned third-party code (outside Git)
-```
 
-To get everything: `herramientas/clonar-terceros.sh`.
+For project history, research notes, and recovery information, see [`docs/`](docs/).
 
-## Rules
+## License and names
 
-- **Third-party code does not go into our Git repository**: it lives in `terceros/` and is cloned again when needed.
-- **Neither M-VAVE firmware nor flash dumps go into Git.** `FM-1.fwsc` belongs to M-VAVE, and a flash dump contains its firmware, our sounds, and calibration data.
-- **Never flash a real FM-1 without first backing up its entire flash** (see [docs/03-rescate.md](docs/03-rescate.md)).
-
-## License
-
-**GPL-3.0-or-later** ([LICENSE](LICENSE)). ATEK303 includes the Open303 engine (license:
-[atek303/app/dsp/LICENSE-open303.txt](atek303/app/dsp/LICENSE-open303.txt)) and is built on
-[fm1-base](https://github.com/charlesvestal/fm1-base), which is MPL-2.0 and cloned separately:
-`atek303/base` links to `terceros/fm1-base`, so run `herramientas/clonar-terceros.sh` before
-building.
-
-Since version 1.7, ATEK303's FM-1 reverb is ROOM from [Fune](https://github.com/hugelton/Fune)
-by Leo Kuroshita (Hügelton Instruments). `atek303/app/dsp/room.c`, `room.h`, and its CRUSH and
-PHASER effects (`fune_fx.h`) remain under MPL-2.0
-([license](atek303/app/dsp/LICENSE-room-MPL-2.0.txt)).
+AcidTWO is GPL-3.0-or-later. It is built on fm1-base and felucca-bsp; see
+[`atek303/README.md`](atek303/README.md) and [`atek303/art/CREDITS.md`](atek303/art/CREDITS.md)
+for credits and component licenses. M-VAVE and FM-1 are trademarks of their owners. AcidTWO is
+an independent community firmware and is not affiliated with M-VAVE.

@@ -15,11 +15,12 @@ mirror = true                  # la pantalla y el panel en el navegador por USB 
 words = "words.tsv"
 include = ["dsp"]
 o2 = ["dsp/atek_voice.c", "dsp/acid_pattern.c", "dsp/fx.c", "dsp/room.c"]   # el motor, el generador y los efectos, a -O2
-# el sitio
+# the site
 title = "AcidTWO"
 tagline = "Dual-voice acid synth for the M-VAVE FM-1"
-repo = "https://github.com/animatek/FM1-Animatek"
-install = "https://thefirmwarehub.com/"
+repo = "https://github.com/petedave/AcidTWO"
+site = "https://petedave.github.io/AcidTWO/"
+install = "https://petedave.github.io/AcidTWO/install/"
 screenshot = "art/screen.png"
 licence = "GPL-3.0-or-later"
 credits = "Built on fm1-base (Charles Vestal) and felucca-bsp (Hügelton Instruments). The voice is ATEK303 by Animatek, on Open303 by Robin Schmidt. The room reverb, the crusher and the phaser are after Fune by Leo Kuroshita (Hügelton Instruments)."

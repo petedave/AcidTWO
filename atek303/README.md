@@ -1,11 +1,15 @@
 # AcidTWO for the FM-1
 
-Custom firmware based on the **ATEK303** voice from VCV Rack
-(`../../VCV-Rack/ATEK303`), for the M-VAVE FM-1 running **fm1-base**. It retains the ATEK303
-engine and sequencer; the firmware and interface are branded AcidTWO. License: GPL-3.0-or-later.
+Custom firmware based on the **ATEK303** voice engine for the M-VAVE FM-1 running **fm1-base**.
+It retains the ATEK303 engine and sequencer; the firmware and interface are branded AcidTWO.
+License: GPL-3.0-or-later.
 
 [Read the AcidTWO user guide](./USER-GUIDE.md) for MIDI setup, voice and sound selection, presets,
 sequencing, and the browser simulator.
+
+Try the [browser emulator](https://petedave.github.io/AcidTWO/emu/), install from the
+[web flasher](https://petedave.github.io/AcidTWO/install/), or read the
+[online guide](https://petedave.github.io/AcidTWO/manual/).
 
 ## The AcidTWO variant
 
@@ -36,10 +40,12 @@ sequencing, and the browser simulator.
 - Build with `./build.sh`; the package is named `AcidTWO.fwsc`. On macOS, follow `base/README.md`
   to use the Linux toolchain in Docker.
 
-## Status (2026-12-29): version 1.7.3, released
+## ATEK303 baseline (version 1.7.3, 2026-12-29)
 
-The FM-1 and SMK-37 PRO share a release, with a separate package for each device. Version 1.7.3
-adds SEQUENCER ON/OFF and passes the computer's clock through the SMK-37 MIDI OUT; 1.7.2 added
+AcidTWO's first public firmware package is version 1.0.0. The ATEK303 baseline this fork started
+from was version 1.7.3, released for the FM-1 and SMK-37 PRO with a separate package for each.
+That baseline added SEQUENCER ON/OFF and passed the computer's clock through the SMK-37 MIDI OUT;
+1.7.2 added
 CONTRAST with any color and SCENE; 1.7.1 added the full screen reader on the SMK-37. Javier tested
 it on both devices. Version 1.7 added:
 

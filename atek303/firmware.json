@@ -7,8 +7,9 @@
   "tagline": "Dual-voice acid synth for the M-VAVE FM-1",
   "description": "AcidTWO turns the M-VAVE FM-1 into a dual-voice acid machine: two independently MIDI-channelled ATEK303 engines with per-voice patches, hard-panned left and right, plus shared effects. Includes voice screens and patch mutation, an overview with animated AcidTWO character, internal pattern generation and mutation, synced effects, and 64-step patterns.",
   "tags": ["synth", "sequencer"],
-  "install": "https://thefirmwarehub.com/",
-  "source": "https://github.com/animatek/FM1-Animatek",
+  "install": "https://petedave.github.io/AcidTWO/install/",
+  "site": "https://petedave.github.io/AcidTWO/",
+  "source": "https://github.com/petedave/AcidTWO",
   "screenshot": "art/screen.png",
   "hardware": {
     "models": ["FM-1"],
