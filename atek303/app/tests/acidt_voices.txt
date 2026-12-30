@@ -1,0 +1,45 @@
+# AcidTWO home screens and independent voice patches.
+# Run: app/build/host/acidtwo_host app/tests/acidt_voices.txt app/build/host
+wait 100
+expect page 0
+expect patch1mutates 0
+expect patch2mutates 0
+
+# HOME enters Voice A; its cutoff changes without changing Voice B.
+tap HOME
+wait 80
+expect page 1
+shot acidt_voice1.png
+turn K1 2
+wait 80
+expect patch1cutoff 10
+expect patch2cutoff 34
+
+# HOME cycles to Voice B. Its wave and cutoff are independently editable.
+tap HOME
+wait 80
+expect page 0
+shot acidt_voice2.png
+tap SEL
+wait 80
+turn K3 1
+wait 80
+expect patch2wave 7
+expect patch1wave 13
+turn K4 1
+wait 80
+expect midi2channel 5
+
+# Holding SEQ on a voice screen mutates that voice patch, not the acid pattern.
+press SEQ
+wait 600
+release SEQ
+wait 100
+expect patch2mutates 1
+expect patch1mutates 0
+
+# The overview is the next HOME screen.
+tap HOME
+wait 80
+expect page 0
+shot acidt_overview.png

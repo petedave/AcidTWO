@@ -1,0 +1,28 @@
+# Independent sound selection for each MIDI voice.
+# Run: app/build/host/acidtwo_host app/tests/acidt_voice_presets.txt app/build/host
+wait 100
+expect page 0
+expect patch2cutoff 34
+
+# PRESETS on MIDI 1 loads only Voice A's sound; it leaves the pattern and Voice B alone.
+tap HOME
+wait 80
+expect page 1
+turn PRESET 1
+wait 100
+expect preset -1
+expect patch1cutoff 30
+expect patch2cutoff 34
+
+# MIDI 2 can independently load Voice B's patch; the overview shows both sound names.
+tap HOME
+wait 80
+expect page 0
+turn PRESET 2
+wait 100
+expect patch1cutoff 30
+expect patch2cutoff 12
+tap HOME
+wait 80
+expect page 0
+shot acidt_independent_sounds.png

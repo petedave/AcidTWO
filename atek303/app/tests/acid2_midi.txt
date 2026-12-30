@@ -1,0 +1,142 @@
+# ACID2: dual external-MIDI voices, channel options, transport isolation and pitch tracking.
+#   app/build/host/acidtwo_host app/tests/acid2_midi.txt app/build/host/acid2_midi
+wait 1400
+shot acid2_splash.png
+wait 2200
+shot acid2_main.png
+expect running 0
+expect midi1note -1
+expect midi2note -1
+
+# Fresh OPTIONS default to channels 3 and 4, with external-MIDI mode disabled.
+tap GLO
+wait 150
+turn SELECT 24
+wait 80
+expect optcur 24
+expect optval 3
+turn SELECT 1
+wait 80
+expect optcur 25
+expect optval 4
+turn SELECT 1
+wait 80
+expect optcur 26
+expect optval 0
+turn K1 1
+wait 100
+expect optval 1
+tap HOME
+wait 200
+
+# Transport cannot start the internal sequencer in EXT MIDI mode; clock still syncs the delay.
+midi FA
+wait 30
+expect running 0
+midi FB
+wait 30
+expect running 0
+expect delayms 360
+clock 80 21
+expect delayms >372
+expect delayms <384
+expect running 0
+
+# Channel 3 controls only Voice A; velocity accent and held-note legato are retained.
+midi 92 3C 7F
+wait 40
+expect midi1note 60
+expect midi2note -1
+expect midi1accent 1
+expect midi1gate 1
+expect midi2gate 0
+expect midi1freq 262
+midi 92 40 40
+wait 40
+expect midi1note 64
+expect midi1accent 0
+expect slide 1
+midi 92 45 64
+wait 40
+expect midi1freq 440
+midi B2 50 00
+wait 40
+expect wave 0
+midi 92 45 64
+wait 40
+expect midi1freq 440
+midi B2 50 7F
+wait 40
+expect wave 13
+midi 92 45 64
+wait 40
+expect midi1freq 440
+midi 92 18 64
+wait 40
+expect midi1freq 33
+midi 92 6C 64
+wait 40
+expect midi1freq 4186
+
+# Channel 4 controls only Voice B. Unconfigured channel 1 is ignored.
+midi 93 40 32
+wait 40
+expect midi2note 64
+expect midi2accent 0
+expect midi2gate 1
+expect midi2freq 330
+midi B2 50 00
+midi 93 45 64
+wait 40
+expect midi2freq 440
+midi B2 50 7F
+midi 93 45 64
+wait 40
+expect midi2freq 440
+midi 90 37 7F
+wait 40
+expect midi1note 108
+expect midi2note 69
+midi B2 7B 00
+midi B3 7B 00
+wait 40
+expect midi1note -1
+expect midi2note -1
+expect midi1gate 0
+expect midi2gate 0
+
+# OFF disables each channel independently.
+midi 92 3C 7F
+midi 93 40 7F
+wait 40
+expect midi1gate 1
+expect midi2gate 1
+tap GLO
+wait 150
+turn SELECT -2
+wait 80
+expect optcur 24
+turn K1 -3
+wait 100
+expect optval 0
+expect midi1note -1
+expect midi1gate 0
+expect midi2note 64
+expect midi2gate 1
+turn SELECT 1
+wait 80
+expect optcur 25
+turn K1 -4
+wait 100
+expect optval 0
+expect midi2note -1
+expect midi2gate 0
+tap HOME
+wait 200
+midi 92 3C 7F
+midi 93 40 7F
+wait 40
+expect midi1note -1
+expect midi2note -1
+expect midi1gate 0
+expect midi2gate 0

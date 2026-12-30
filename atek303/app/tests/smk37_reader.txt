@@ -3,7 +3,7 @@
 wait 600
 listen
 wait 400
-said ATEK303. STOPPED
+said ACID2. STOPPED
 # SCALE: la pantalla con sus controles; cada escala al moverse y la raíz
 tap SEL
 wait 500

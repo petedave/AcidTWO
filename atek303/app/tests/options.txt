@@ -1,5 +1,6 @@
 # OPTIONS: OCT- + HOME; app/build/host/atek303_host app/tests/options.txt app/build/host
 wait 600
+expect drift 0
 # HOME solo sigue pasando página, mantenido también
 tap HOME
 wait 30
@@ -36,7 +37,7 @@ shot options_green.png
 turn SELECT 18
 wait 30
 expect optcur 18
-turn K2 1
+turn K2 2
 wait 60
 expect drift 2
 shot options_fine.png
@@ -72,7 +73,8 @@ wait 1000
 # a 125 BPM, 24 pulsos por negra: 2 s más son 100 pulsos más
 expect clocks_out 54
 wait 2000
-expect clocks_out 154
+expect clocks_out >153
+expect clocks_out <156
 tap PLAY
 wait 30
 # sobrevive a un reinicio

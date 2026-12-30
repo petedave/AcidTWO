@@ -1,22 +1,22 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Javier (Animatek) */
-/* ATEK303 on fm1-base: the app's half of the contract with the platform (fm1-base's template, adapted). */
+/* AcidTWO on fm1-base: the app's half of the contract with the platform (fm1-base's template, adapted). */
 #pragma once
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "ATEK303"
+#define APP_NAME "AcidTWO"
 #if PLAT_SMK37 && defined FELUCCA_USB_PRODUCT  /* the name on USB: fm1-base's would be "ATEK303 FM-1 SMK-37" */
 #undef FELUCCA_USB_PRODUCT
-#define FELUCCA_USB_PRODUCT "ATEK303 SMK-37"
+#define FELUCCA_USB_PRODUCT "AcidTWO SMK-37"
 #endif
 #if PLAT_SMK37 && !defined FM1B_MIDI_STAMP     /* when each clock came in, for the one passed on to MIDI OUT (app.c clk_thru) */
 #define FM1B_MIDI_STAMP 1
 #endif
-#define APP_SPLASH_RGB RGB(44, 127, 255)       /* Animatek blue */
+#define APP_SPLASH_RGB RGB(0, 232, 208)        /* AcidTWO cyan */
 #define APP_BLOCK 256u                         /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_TOUCH                              /* velocity from the keys: a hard press is an accent */
-#define APP_SPLASH                             /* our own first screen: the acid smiley (app_splash) */
+#define APP_SPLASH                             /* our own first screen: the AcidTWO logo (app_splash) */
 void app_splash(void);
 
 /* the store: the app's settings, the panel calibration (the platform's), and their flash offsets */

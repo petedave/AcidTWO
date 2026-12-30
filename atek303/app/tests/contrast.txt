@@ -1,12 +1,12 @@
 # OPTIONS > CONTRAST y SCENE (FM-1): alto contraste con cualquier color, y las notas en vez del ciclista; se guardan y se dicen
-#   app/build/host/atek303_host app/tests/contrast.txt app/build/host
+#   app/build/host/acidtwo_host app/tests/contrast.txt app/build/host
 wait 4000
 listen
 tap GLO
 wait 500
 turn SELECT 1
 wait 400
-said CONTRAST OFF, 2 OF 24
+said CONTRAST OFF, 2 OF 27
 turn K1 1
 wait 400
 expect optval 1

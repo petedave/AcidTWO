@@ -7,7 +7,7 @@
 #include "atek_voice.h"
 #include "fastmath.h"
 
-#define OS 4                                   /* Open303's oversampling */
+#define OS 2                                   /* half the oversampled DSP work for two concurrent voices */
 #define DECAY_T_OVER_TAU 2.302585093f
 #define FIXED_VOLUME_DB (-6.0f)
 #define OUTPUT_LEVEL 5.0f                      /* the module's volts */
@@ -49,22 +49,21 @@ static const float DRIFT_CENTS[4] = {0.0f, 1.5f, 3.5f, 6.0f};
 #define MAX_CUTOFF_HZ 14000.0f
 #define K_MAX 40.0f
 
-/* Open303's 12th-order elliptic quarter-band filter as six biquads (scipy tf2sos of its direct
- * form II coefficients): b0, b1, b2, a1, a2 */
+/* Open303's 12th-order elliptic anti-alias filter, frequency-scaled for 2x oversampling: b0, b1, b2, a1, a2 */
 static const float AA_SOS[6][5] = {
-    {1.3671732100e-04f, 1.8695892579e-04f, 1.3671732100e-04f, -1.5863116559e+00f, 6.4282028140e-01f},
-    {1.0000000000e+00f, -3.7140354711e-01f, 1.0000000000e+00f, -1.5620957226e+00f, 7.1615708784e-01f},
-    {1.0000000000e+00f, -1.0298242816e+00f, 1.0000000000e+00f, -1.5310700890e+00f, 8.1309516633e-01f},
-    {1.0000000000e+00f, -1.2676403937e+00f, 1.0000000000e+00f, -1.5080939976e+00f, 8.9315821803e-01f},
-    {1.0000000000e+00f, -1.3628794779e+00f, 1.0000000000e+00f, -1.4983265470e+00f, 9.4752881661e-01f},
-    {1.0000000000e+00f, -1.3980247164e+00f, 1.0000000000e+00f, -1.5032624531e+00f, 9.8437474069e-01f},
+    {4.9449224605e-04f, 9.2236098592e-04f, 4.9449224605e-04f, -1.1266113314e+00f, 3.6120953906e-01f},
+    {2.0543348546e+00f, 2.3605624121e+00f, 2.0543348546e+00f, -9.0231379691e-01f, 5.1428782577e-01f},
+    {1.4407291675e+00f, 7.6699793201e-01f, 1.4407291675e+00f, -6.3662297560e-01f, 6.9721039425e-01f},
+    {1.2079277546e+00f, 2.2730442851e-01f, 1.2079277546e+00f, -4.4415192848e-01f, 8.3388767045e-01f},
+    {1.1122800588e+00f, 2.3015755760e-02f, 1.1122800588e+00f, -3.3560522778e-01f, 9.2026016885e-01f},
+    {1.0794980103e+00f, -5.0129360272e-02f, 1.0794980103e+00f, -2.9096513158e-01f, 9.7641915412e-01f},
 };
 
 /* --------------------------------------------------------------- helpers --- */
 static inline float clampf(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
 static inline float pitch_to_freq(float pitch, float a4)   /* Open303's pitchToFreq */
 {
-    return a4 * 0.018581361171917517f * fm_expf(0.057762265046662109f * pitch);
+    return a4 * fm_exp2f((pitch - 69.0f) * (1.0f / 12.0f));
 }
 static inline float db2amp(float db) { return fm_expf(db * 0.11512925464970228f); }
 
@@ -786,9 +785,11 @@ void at_render(at_voice_t *v, float *out, uint32_t n)
 {
     uint32_t i;
     int j;
+    float sr4 = OS * v->sr;
     for (i = 0; i < n; i++) {
-        float inst_freq, hz, main_out, tmp1, tmp2, amp_out, s = 0.0f, sr4 = OS * v->sr;
-        if ((v->div++ & 15u) == 0u)
+        uint32_t div = v->div++;
+        float inst_freq, hz, main_out, tmp1, tmp2, amp_out, s = 0.0f, log_hz;
+        if ((div & 15u) == 0u)
             update_params(v);
         v->acc_fast *= v->acc_fast_c;
         v->acc_slow *= v->acc_slow_c;
@@ -797,7 +798,8 @@ void at_render(at_voice_t *v, float *out, uint32_t n)
             continue;
         }
         /* the slide, on log Hz */
-        v->slew_y = fm_logf(v->osc_freq) + v->slew_coeff * (v->slew_y - fm_logf(v->osc_freq));
+        log_hz = fm_logf(v->osc_freq);
+        v->slew_y = log_hz + v->slew_coeff * (v->slew_y - log_hz);
         inst_freq = fm_expf(v->slew_y);
         hz = clampf(inst_freq * v->pitch_wheel, 0.01f, 0.45f * sr4);
         v->inc = hz / sr4;
@@ -811,7 +813,8 @@ void at_render(at_voice_t *v, float *out, uint32_t n)
         if (v->model)
             tmp2 = b_accent(v, main_out);
 #endif
-        filt_coeffs(v, v->cutoff * fm_exp2f(tmp1 + tmp2));
+        if ((div & 3u) == 0u)             /* cutoff moves slowly; refresh coefficients every four samples */
+            filt_coeffs(v, v->cutoff * fm_exp2f(tmp1 + tmp2));
         /* the amplitude */
         amp_out = amp_sample(v);
         if (v->amp_on)

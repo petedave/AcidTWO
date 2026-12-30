@@ -1,6 +1,6 @@
 # OPTIONS > SEQUENCER OFF (FM-1): un módulo de sonido para otro secuenciador (issue #6). Ni PLAY ni el Start de fuera lo arrancan,
 # las notas suenan siempre y el reloj MIDI solo mueve el delay y los LFO
-#   app/build/host/atek303_host app/tests/seq_off.txt app/build/host
+#   app/build/host/acidtwo_host app/tests/seq_off.txt app/build/host
 wait 4000
 listen
 expect running 0
@@ -11,9 +11,10 @@ expect running 1
 # OFF mientras suena: se para
 tap GLO
 wait 200
-turn SELECT 40
+turn SELECT -100
+turn SELECT 23
 wait 300
-said SEQUENCER ON, 24 OF 24
+said SEQUENCER ON, 24 OF 27
 turn K1 -1
 wait 400
 expect optval 0
@@ -72,7 +73,8 @@ expect running 0
 # y en ON otra vez, el Start lo arranca
 tap GLO
 wait 200
-turn SELECT 40
+turn SELECT -100
+turn SELECT 23
 wait 300
 turn K1 1
 wait 200

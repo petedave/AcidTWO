@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ATEK303's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
+# ACID2's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
 # url: https://animatek.net/atek303/words/
-ATEK303	atek 303
+ACID2	acid two
+MIDI 1 CH	MIDI one channel
+MIDI 2 CH	MIDI two channel
+EXT MIDI	external MIDI
 CUTOFF	cutoff
 RESO	resonance
 ENV MOD	envelope modulation

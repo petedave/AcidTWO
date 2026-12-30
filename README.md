@@ -1,53 +1,55 @@
 # FM1-Animatek
 
-Todo lo del **M-VAVE FM-1** en un sitio: el emulador para probar firmwares sin el sinte,
-los firmwares de la comunidad para estudiarlos, cómo rescatar un FM-1 bloqueado y, sobre
-todo, el camino para hacer **el firmware de Animatek**.
+Everything about the **M-VAVE FM-1** in one place: an emulator for testing firmware without the
+synth, community firmware to study, recovery instructions for a bricked FM-1, and above all,
+the path to creating **Animatek firmware**.
 
-Empezado el 2026-11-06, antes de tener el FM-1 en casa: todo se prueba primero en el
-emulador.
+Started on 2026-11-06, before the FM-1 arrived: everything is tested in the emulator first.
 
-## Por dónde empezar
+## Where to start
 
-| Quiero… | Lee |
+| I want to… | Read |
 | --- | --- |
-| Entender cómo funciona un firmware del FM-1 y con qué se hace | [docs/01-como-funciona.md](docs/01-como-funciona.md) |
-| Probar firmwares en el ordenador o en Bitwig | [docs/02-emulador.md](docs/02-emulador.md) y [emulador/](emulador/README.md) |
-| Rescatar un FM-1 que no arranca | [docs/03-rescate.md](docs/03-rescate.md) |
-| Ver qué firmwares hay, cuáles triunfan y cómo están hechos (AMB-1, Mutable…) | [docs/04-firmwares-existentes.md](docs/04-firmwares-existentes.md) |
-| Las ideas para el firmware de Animatek, con lo que se puede y lo que no | [docs/05-ideas-animatek.md](docs/05-ideas-animatek.md) |
-| El teclado SMK-37 PRO (de M-VAVE): por qué no va en Wine, su protocolo SysEx y las capturas | [docs/06-smk37-pro.md](docs/06-smk37-pro.md) y [smk37/](smk37/) |
-| Bajar los firmwares al disco | [firmwares/](firmwares/README.md) |
-| **ATEK303**, nuestro firmware acid (1.2): qué hace, cómo se compila y se instala | [atek303/README.md](atek303/README.md) · [cheat sheet](https://animatek.github.io/FM1-Animatek/atek303/cheatsheet/) · [tocarlo en el navegador](https://animatek.github.io/FM1-Animatek/atek303/play/) |
+| Understand how FM-1 firmware works and how it is built | [docs/01-como-funciona.md](docs/01-como-funciona.md) |
+| Test firmware on a computer or in Bitwig | [docs/02-emulador.md](docs/02-emulador.md) and [emulador/](emulador/README.md) |
+| Recover an FM-1 that will not boot | [docs/03-rescate.md](docs/03-rescate.md) |
+| See available firmware, what is popular, and how it is made (AMB-1, Mutable, etc.) | [docs/04-firmwares-existentes.md](docs/04-firmwares-existentes.md) |
+| Read Animatek firmware ideas, including what is and is not possible | [docs/05-ideas-animatek.md](docs/05-ideas-animatek.md) |
+| Learn about the M-VAVE SMK-37 PRO: Wine compatibility, its SysEx protocol, and captures | [docs/06-smk37-pro.md](docs/06-smk37-pro.md) and [smk37/](smk37/) |
+| Download firmware | [firmwares/](firmwares/README.md) |
+| **AcidTWO**, our dual-voice acid firmware based on ATEK303: features and build instructions | [atek303/README.md](atek303/README.md) · [cheat sheet](https://animatek.github.io/FM1-Animatek/atek303/cheatsheet/) · [play it in the browser](https://animatek.github.io/FM1-Animatek/atek303/play/) |
 
-## Carpetas
+AcidTWO runs both voices at 2× oversampling with an anti-alias filter tuned to meet the FM-1 audio
+deadline; see [atek303/README.md](atek303/README.md).
+
+## Folders
 
 ```
-docs/          lo que sabemos, en español
-emulador/      cómo compilar y usar fm1-emu aquí (Linux, Bitwig)
-firmwares/     cómo bajar los firmwares; las descargas van a firmwares/descargas/ (fuera de Git)
-backups/       copias de la flash de nuestro FM-1 cuando llegue (fuera de Git)
-herramientas/  clonar-terceros.sh: baja todo el código de otros a terceros/
-terceros/      el código de otros, clonado (fuera de Git)
+docs/          research and notes (in Spanish)
+emulador/      how to build and use fm1-emu here (Linux, Bitwig)
+firmwares/     how to download firmware; downloads go in firmwares/descargas/ (outside Git)
+backups/       full flash backups of our FM-1, once it arrives (outside Git)
+herramientas/  clonar-terceros.sh: clones all third-party code into terceros/
+terceros/      cloned third-party code (outside Git)
 ```
 
-Para tenerlo todo: `herramientas/clonar-terceros.sh`.
+To get everything: `herramientas/clonar-terceros.sh`.
 
-## Reglas
+## Rules
 
-- **El código de otros no entra en nuestro Git**: vive en `terceros/` y se vuelve a clonar.
-- **Ni el firmware de M-VAVE ni las copias de la flash entran en Git.** El `FM-1.fwsc` es
-  de M-VAVE, y una copia de la flash lleva su firmware, nuestros sonidos y la calibración.
-- **Nada de flashear el FM-1 real sin copia de seguridad** de la flash entera (ver
-  [docs/03-rescate.md](docs/03-rescate.md)).
+- **Third-party code does not go into our Git repository**: it lives in `terceros/` and is cloned again when needed.
+- **Neither M-VAVE firmware nor flash dumps go into Git.** `FM-1.fwsc` belongs to M-VAVE, and a flash dump contains its firmware, our sounds, and calibration data.
+- **Never flash a real FM-1 without first backing up its entire flash** (see [docs/03-rescate.md](docs/03-rescate.md)).
 
-## Licencia
+## License
 
-**GPL-3.0-or-later** ([LICENSE](LICENSE)). El ATEK303 lleva el motor de Open303 (licencia en
-[atek303/app/dsp/LICENSE-open303.txt](atek303/app/dsp/LICENSE-open303.txt)) y se monta sobre
-[fm1-base](https://github.com/charlesvestal/fm1-base), que es MPL-2.0 y se clona aparte: `atek303/base` es un enlace a
-`terceros/fm1-base`, así que antes de compilar hay que ejecutar `herramientas/clonar-terceros.sh`.
+**GPL-3.0-or-later** ([LICENSE](LICENSE)). ATEK303 includes the Open303 engine (license:
+[atek303/app/dsp/LICENSE-open303.txt](atek303/app/dsp/LICENSE-open303.txt)) and is built on
+[fm1-base](https://github.com/charlesvestal/fm1-base), which is MPL-2.0 and cloned separately:
+`atek303/base` links to `terceros/fm1-base`, so run `herramientas/clonar-terceros.sh` before
+building.
 
-La reverb del ATEK303 (en el FM-1, desde la 1.7) es la ROOM de [Fune](https://github.com/hugelton/Fune), de Leo Kuroshita (Hügelton
-Instruments): `atek303/app/dsp/room.c` y `room.h`, y sus CRUSH y PHASER (`fune_fx.h`), siguen bajo MPL-2.0
-([licencia](atek303/app/dsp/LICENSE-room-MPL-2.0.txt)).
+Since version 1.7, ATEK303's FM-1 reverb is ROOM from [Fune](https://github.com/hugelton/Fune)
+by Leo Kuroshita (Hügelton Instruments). `atek303/app/dsp/room.c`, `room.h`, and its CRUSH and
+PHASER effects (`fune_fx.h`) remain under MPL-2.0
+([license](atek303/app/dsp/LICENSE-room-MPL-2.0.txt)).

@@ -3,7 +3,7 @@
 wait 600
 listen
 wait 400
-said ATEK303. STOPPED
+said ACID2. STOPPED
 # un mando girando: su nombre y su valor
 turn K1 5
 wait 400
@@ -55,7 +55,7 @@ wait 500
 said OPTIONS. DISPLAY. COLOR
 turn SELECT 3
 wait 400
-said MIDI IN CH ALL, 4 OF 24
+said MIDI IN CH ALL, 4 OF 27
 unsaid MIDI. MIDI
 turn K1 1
 wait 400

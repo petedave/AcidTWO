@@ -108,8 +108,10 @@ static int classic_make(int i, preset_t *p)    /* the i-th as a preset; 0: there
     if (i < 0 || i >= NCLASSICS)
         return 0;
     settings_defaults();
-    for (k = 0; k < 7; k++)
-        set.param[k] = (float)c->v[k] * 0.01f;
+    for (k = 0; k < AT_NPARAMS; k++) {
+        param_set(&set, 0, k, (float)c->v[k] * 0.01f);
+        param_set(&set, 1, k, (float)c->v[k] * 0.01f);
+    }
     set.seqk[SQ_GATE] = 0.75f;
     set.scale = ACID_CROM;                     /* chromatic: the notes as they are */
     set.root = c->root;

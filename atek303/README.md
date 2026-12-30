@@ -1,318 +1,440 @@
-# ATEK303 para el FM-1
+# AcidTWO for the FM-1
 
-La voz del **ATEK303** de VCV Rack (`../../VCV-Rack/ATEK303`) como firmware del M-VAVE FM-1,
-sobre **fm1-base**. Primer paso del plan (ver `../docs/05-ideas-animatek.md`): aprender la
-plataforma con un motor que ya es nuestro. Licencia GPL-3.0-or-later, como el ATEK303.
+Custom firmware based on the **ATEK303** voice from VCV Rack
+(`../../VCV-Rack/ATEK303`), for the M-VAVE FM-1 running **fm1-base**. It retains the ATEK303
+engine and sequencer; the firmware and interface are branded AcidTWO. License: GPL-3.0-or-later.
 
-## Estado (2026-12-29): la 1.7.3, publicada
+[Read the AcidTWO user guide](./USER-GUIDE.md) for MIDI setup, voice and sound selection, presets,
+sequencing, and the browser simulator.
 
-Para el FM-1 y el SMK-37 PRO, en la misma release y con un paquete por aparato. La 1.7.3 añade SEQUENCER ON/OFF y el reloj
-del ordenador de paso por el MIDI OUT del SMK-37; la 1.7.2, CONTRAST con cualquier color y SCENE; la 1.7.1, el lector de
-pantalla completo en el SMK-37. Javier la ha probado en los dos aparatos. Lo que trajo la 1.7:
+## The AcidTWO variant
 
-- **DENSITY ya no cambia las notas**: bajarla quita pasos, que esperan con su nota, acento y slide; al subirla vuelven los
-  mismos. RANGE, ACCENTS y SLIDES cambian solo lo suyo y respetan lo puesto a mano. Prueba `app/tests/density.txt`.
-- **OPTIONS > SOUND MODEL**: A CLASSIC (el de siempre) y B CIRCUIT. **SLIDE TIME**: AUTO (120 ms en A, 23 en B), 23, 60,
-  120 o 220 ms. El registro pasa a OPT5; los OPT4, OPT3 y OPT2 se pasan solos. Prueba `app/tests/model.txt`.
-- **Efectos**: CRUSH en DRIVE, PHASER en CHORUS, delay de hasta 1,2 s y la reverb ROOM de Fune en vez de la placa, con SIZE
-  en el sitio de PRE-DELAY. Los presets cargan igual, pero la reverb y el delay no suenan idénticos a la 1.6.1. Prueba
-  `app/tests/fx17.txt`.
-- **EUCLID** (en EDIT) y la **pantalla en el navegador** por USB (issue #2).
-- **LOW CUT**, la novena página: quita graves después de DRIVE y antes de los demás efectos (OFF, 60, 90, 130, 190, 280, 400 y
-  600 Hz, 12 dB por octava). Se guarda con el preset, en bits que estaban libres: los de antes lo llevan en OFF, y en OFF el
-  sonido sale bit a bit igual. Prueba `app/tests/lowcut.txt`.
-- **Dos LFO**: en el FM-1, botón LFO (K1–K4 en vez de F1–F4). En el SMK-37, **ARP** abre el 1 y, otra vez, el 2. F1 DEPTH (a 0, de fábrica, está apagado), F2 WAVE (SINE, TRI, RANDOM suavizada),
-  F3 RATE, siempre a tempo (8, 4, 2 y 1 compases, 1/2, 1/4, 1/8 y 1/16), y F4 DEST (CUTOFF, RESO, ENV MOD, DECAY, ACCENT,
-  DRIVE, DLY MIX y REV MIX; el 2 empieza en RESO). Arrancan con PLAY y van clavados a los pasos, también con reloj MIDI; suman sobre el mando
-  o el step lock, y dos al mismo destino se suman. DEPTH al 100 % es medio recorrido del mando a cada lado. Van con el sonido del preset, en bytes libres del registro: los de antes entran apagados, y apagados el sonido
-  sale bit a bit igual. Mutar slides y acentos pasa a **OCT- + ARP** en el SMK-37. En sus páginas la onda va en
-  el sitio del ciclista, con el ahora en el centro (a 1/16 se queda quieta y se mueve el punto) y el otro LFO detrás, en
-  gris. Pruebas `app/tests/smk37_lfo.txt` y `fm1_lfo.txt`.
-- **Bucle de pasos** (solo SMK-37): SEQ mantenido + dos pads repite de uno al otro, en la página de 16 que se ve. Un pad solo lo quita y STEPS se
-  queda como estaba; la línea sigue contando por debajo y vuelve donde le toca. No se guarda; otro patrón, o STEPS por debajo de su inicio, lo quita. SEQ + un pad sigue
-  siendo el último paso, ahora al soltarlo. Prueba `app/tests/smk37_loop.txt`.
-- **Step locks de efectos, LOW CUT y LFO** (en el FM-1, con las teclas: arriba): pad + fader en su página. Mientras el pad está pulsado, el dial se pone
-  violeta con el valor del paso, y un punto blanco marca dónde está el mando. DLY MIX y REV MIX con locks son un envío: el eco del paso sigue
-  cuando acaba. Como los demás locks, no se guardan con el patrón. Prueba `app/tests/smk37_locks_fx.txt`.
-- **Octava al grabar** (solo SMK-37): en SEQ REC y LIVE REC, OCT- y OCT+ mueven las teclas y no la línea. Prueba `app/tests/smk37_rec_oct.txt`.
-- **FM-1: cada botón abre lo suyo** (29/12): HOME (VCF, VOICE), FX (DRIVE, LOW CUT, CHORUS, DELAY, REVERB), LFO (LFO 1, LFO 2),
-  EDIT (editor, EUCLID, TURING, PATTERN, SEQ), SEL (patrones) y ENV (escalas); otro toque, la siguiente pestaña. FX y LFO recuerdan la última. **SELECT ya
-  no cambia de página: es el TEMPO** (en el editor el paso, y en las listas la lista). WAVE queda solo en ALGO, y SCALE y ROOT, en ENV.
-- **FM-1: los patrones en las teclas** (29/12), como los bancos del SMK-37: dos bancos de 64. **SEL** los abre y una blanca carga (sonando,
-  al acabar el que suena y sin cambiar el tempo); **SELECT** o las cuatro primeras negras, los 16 a la vista; **PRESETS**, banco A o B; **SEL
-  mantenido + teclas**, una cadena de hasta 32 en bucle (no se guarda); **ENV dos veces** borra. **SAVE + una blanca** guarda ahí; si está
-  ocupada, la misma tecla otra vez es que sí, y después SELECT da otro nombre. Cada patrón lleva también su sonido. Lo cambiado sin guardar
-  vuelve al volver a él, hasta apagar. K1–K4 ahí son los de la última página de HOME, FX o LFO. Prueba `fm1_patterns.txt`.
-- **FM-1: SEQ** hace una línea nueva al soltarlo; soltado tras medio segundo (la pantalla dice SEQ MUTATE), **muta** la que hay. Sonando, la
-  línea nueva espera al siguiente compás y la mutación, al final del patrón (NEXT); OCT− + REC las anula.
-- **FM-1: SEQ mantenido + teclas blancas**, en cualquier página: dos, un **bucle** entre esos pasos, sin tocar STEPS ni el patrón; una lo quita y,
-  sin bucle, es el último paso. Como en el SMK-37, no se guarda y otro patrón entra sin él. Prueba `fm1_loop.txt`.
-- **FM-1: OPTIONS > PATTERN LOADS**: ALL (de fábrica), el patrón trae su sonido; SEQ ONLY, solo la secuencia. Las OPTIONS guardadas se
-  conservan. Prueba `fm1_loads.txt`.
-- **La pantalla en el ordenador, en los dos**: pestaña SCREEN del editor web (Chrome o Edge) y, en OBS, con la franja animada dibujada en el
-  ordenador (`tools/banda`, un programa por aparato), ahora también la del FM-1 con sus LFO.
-- **FM-1, REC: el secuenciador por pasos.** En EUCLID se queda en su anillo; desde lo demás abre el editor. Las 16 teclas blancas son los pasos: un toque pone la nota
-  (fuerte: con acento) y otro la quita; mantenida más de 0,4 s, solo se va a ese paso y K1–K4 lo cambian (en EUCLID, con la tecla mantenida; suelta, son los mandos de EUCLID). Prueba `fm1_steps.txt`. **Deshacer pasa de REC a OCT− + REC.**
-- **FM-1, ARP: los step locks.** Una tecla blanca mantenida + K1–K4 bloquea el mando de la página para ese paso (ALGO, la onda); HOME, FX y LFO
-  cambian de página sin soltarla, y ARP con ella quita sus locks. En las páginas de EDIT la pantalla no cambia: con la tecla mantenida, K1–K4 son
-  los de la última página de HOME, FX o LFO, a la vista. Las notas no se tocan. No se guardan con el preset, igual que en el
-  SMK-37. Prueba `fm1_locks.txt`. En los dos modos, las cuatro primeras negras son las páginas de 16.
-- **FM-1: EUCLID con HITS, STEPS, ROTATE y ACCENTS**, y su anillo; ahí, SEQ hace una línea euclídea. Ya no hay doble toque de SEQ ni LOCK
-  (un preset guardado con LOCK entra sin él). Prueba `fm1_euclid.txt`.
-- **TURING**: en el FM-1, la tercera pestaña de EDIT, con LOCK, NOTES, RANGE y ACCENTS en K1–K4 (prueba `fm1_turing.txt`). En el SMK-37, la tercera pantalla de SEQ (EUCLID, SEQUENCER, TURING; `<` y `>` también las recorren): las
-  notas de la línea, en un bucle que cambia mientras suena, como la Turing Machine de Music Thing. F1 LOCK: al 100 % la
-  línea se queda como está; más abajo, cada nota puede cambiarse por otra de la escala (al 50 %, una de cada cuatro; al
-  0 %, todas). F2 NOTES: cuántas notas tiene el bucle, 1–16 o ALL; con 5 notas sobre 8 golpes caen en otro sitio cada vuelta.
-  F3 RANGE, hasta dónde suben. El ritmo, los acentos, los slides y los step locks no se tocan: va encima de EUCLID. Un
-  patrón entra siempre con LOCK al 100 % y NOTES en ALL, lo guardado no cambia y OCT− + REC devuelve la línea de antes.
-  Con NOTES se ve el bucle de notas, no los pasos. LOCK, NOTES y RANGE no se guardan; las notas, sí. Prueba `app/tests/smk37_turing.txt`.
-- **RATE** (en el FM-1, con SWING, en la página SEQ: K3 y K4), lo que dura cada paso: 1 BAR, 1/2, 1/4, 1/8, 1/8T, 1/16 (el de siempre), 1/16T y 1/32. **SEQ mantenido
-  + `<` o `>`** lo hace la mitad o el doble de rápido, en cualquier pantalla; **F4** en SEQUENCER y en el editor recorre los ocho (antes
-  F4 era SLIDES en SEQUENCER, que sigue en K8). El tempo no cambia: el delay, los LFO y el reloj MIDI siguen igual, y sigue también al
-  reloj MIDI externo. Los pasos van siempre clavados a su rejilla desde PLAY, así que al volver a 1/16 cae a tempo. Se guarda con
-  el patrón, en un byte que estaba libre: los de antes entran a 1/16. Pruebas `app/tests/smk37_rate*.txt`.
-- **Mandos tras grabar** (solo SMK-37): lo tocado en SEQ REC o LIVE REC conserva sus notas, pero DENSITY puede quitarlas (y las
-  devuelve al subir) y ACCENTS y SLIDES ponen los suyos; lo puesto a mano con un pad se queda. **Pad mantenido + K1–K8 y OCT** valen
-  también con SEQ REC activo y en el editor. En un paso ligado, acento, slide y octava son de la nota entera. Con más de 16
-  pasos sonando, la página no cambia mientras hay un pad mantenido. Prueba `smk37_rec_knobs.txt`.
-- **Botones con otro reparto** (solo SMK-37): **PATCH** alterna VCF y VOICE; **PARA**, SEQ y PATTERN (el editor de pasos, con
-  OCT− + PARA); **BT** abre la lista de presets y, dentro, carga el que esté marcado (guardar preset, con OCT− + BT, o FADER BANK +
-  pad); **SCALE** abre las escalas.
-- **SCALE: 46 escalas**. En el FM-1, **ENV** abre y cierra la pantalla: SELECT o K1 recorren la lista y K2 cambia la ROOT (prueba `fm1_scales.txt`). En el SMK-37, botón SCALE. CHROMATIC la primera y detrás siete grupos: ACID, MODES, MINOR, MAJOR, EAST, TENSE y MICRO.
-  `<` `>`, F1 o la rueda MOD (en los dos, arriba es el principio) recorren la lista y F2 cambia la ROOT (K6 sigue siendo DENSITY); SCALE otra vez vuelve. Debajo, una octava como la del
-  sistema original: en azul la escala, un punto en la tónica, en blanco lo que toca la secuencia y en lila lo que se toca, con el
-  nombre de la nota o del acorde. La voz es de una nota: el acorde se ve y sale por MIDI, pero suena la última tecla.
-  Las diez de MICRO afinan cada grado en cents (salen escritos en su tecla), también al tocar; por MIDI va el semitono más
-  cercano. Un patrón cromático (los clásicos) pasa a las notas más próximas de la escala y vuelve intacto con CHROMATIC. Un patrón
-  guardado con una escala nueva no lo leen los firmwares anteriores. Pruebas `smk37_scales.txt` y `smk37_scales_classic.txt`.
-- **Las teclas, en la escala** (en el FM-1, parado y en el editor; sonando transportan): una tecla fuera de la escala elegida da la nota más cercana de ella (a igual distancia, la de
-  abajo), al tocar, por MIDI, en LIVE REC, SEQ REC, el editor y pad + tecla. La octava de SCALE enseña lo que suena. Con CHROMATIC y
-  USER suenan todas. No cambia el MIDI que entra de fuera ni la transposición con el secuenciador en marcha. Prueba `smk37_fit.txt`.
-- **USER 1 a 8: las afinaciones del dueño** (solo SMK-37), al final de la lista de SCALE. Se cargan desde el editor web, pestaña TUNINGS:
-  se suelta un `.scl` de Scala (con su `.kbm` si lo tiene) o un `.tun`, se elige nombre, octava y hueco, y queda en el teclado (sectores
-  0xB2000 y 0xB3000, con copia). Cada tecla tiene su altura; por MIDI sale la tecla. Vacía o borrada, suena CHROMATIC. Un patrón guarda
-  el número del hueco, no la afinación. El firmware no trae ninguna de otros. El cálculo es del editor y el firmware solo guarda las 128
-  alturas (SysEx 30 a 34, `app/app.c`). Pruebas: `node tests/tunings.mjs` (el lector) y `app/tests/smk37_tune.txt` (el firmware; la
-  escribe la primera con `--script`). Para usarlo sin publicar: `python3 -m http.server` en esta carpeta y
-  `http://localhost:8000/editor/` en Chrome.
-- **CHORD: EUCLID solo en EUCLID** (solo SMK-37): en cualquier otra pantalla hace una línea ACID. En EUCLID no repite los golpes de las
-  tres últimas, casi nunca hace 4 u 8 y busca tres notas distintas. Prueba `app/tests/smk37_chord_kind.txt`.
-- **CHORD espera al final del patrón** (solo SMK-37): sonando, la secuencia nueva (CHORD) y las mutaciones (CHORD mantenido, NOTE
-  REPEAT, OCT− + ARP) entran en el paso 1, con NEXT en ámbar arriba mientras esperan. Parado son al momento, y en una cadena
-  también. OCT− + REC las anula. Prueba `smk37_next.txt`.
-- **SWING** (solo SMK-37): **SEQ mantenido + K1**, de 50 % (recto) a 75 %; 66 % es el de tresillo. De cada dos pasos, el segundo
-  llega más tarde. Vale para pasos de 1/8, 1/16 y 1/32; en los tresillos y en los de 1/4 o más no hace nada. Se ve en la
-  carretera de la pantalla de inicio (en ámbar si no está recto) y se guarda con el patrón, como RATE. La rejilla no se mueve:
-  el CLOCK OUT y los LFO siguen rectos, y también funciona con reloj externo. Pruebas `smk37_swing.txt` y `smk37_swing_clock.txt`.
-- **LIVE REC** (solo SMK-37): **SEQ REC + SEQ PLAY** a la vez. Suena la línea y lo que tocas queda en ella, siempre cuantizado al
-  paso más cercano y con la duración que mantengas la tecla, en pasos enteros. Sonando, no la para. Lo que cae sobre otra nota la
-  sustituye; los mandos no se graban. Las teclas no transportan mientras dura. CHORD y NOTE REPEAT ponen el acento y el slide de la
-  última nota; SEQ + el último Do vacía la línea; REC lo acaba y sigue sonando; PLAY para; OCT− + REC deshace la toma entera. REC
-  parpadea, y arriba LIVE REC en rojo. Prueba `app/tests/smk37_live.txt`.
-- **Dónde estás, siempre arriba**: junto a la batería, un recuadro del color del tema con el nombre de la página o la pantalla en
-  negro (VCF, DELAY, LFO 1, EUCLID, OPTIONS…). A la izquierda queda el nombre del patrón; un mensaje que no quepa lo tapa un momento.
-- **Dos generadores, por turnos**: una línea del de siempre (v5, el de VCV) y otra del nuevo (v7, `acid_generate_riff`), que
-  hace líneas con un motivo de 4, 8 o 16 pasos que vuelve con el final cambiado. Tiene siete caracteres (hipnótica, con
-  huecos, melódica, rodada, saltarina, de notas largas y a contratiempo), y ninguno se repite hasta pasadas cuatro líneas
-  suyas. Sus probabilidades parten de sumas sobre las 34 líneas de `classics.h` (`tools/riff_corpus.py` →
-  `app/dsp/riff_corpus.h`). La primera versión (v6) salía dos de cada tres veces y el 61 % de las líneas quedaba en una o
-  dos notas distintas; ahora, el 21 %, y con el v5 solo, el 33 %. Cada patrón guarda con cuál se hizo, y los de antes no
-  cambian. Pruebas `app/tests/riff.txt`, `tests/pattern_riff.c` y `tests/pattern_variety.c`.
-- **Clásicos del acid** de fábrica (`app/classics.h`), con nombres guiño: dieciséis en 17–32 en el FM-1, donde no hay nada
-  guardado, y 34 en el SMK-37, en su BANK B (B1–B34). Los acabados en A y B son
-  las dos líneas de un mismo tema. Los pasos salen de tablas publicadas; el sonido es nuestro. Qué es cada uno y de dónde
-  sale, en `docs/clasicos.md`. El SMK-37 suma ocho de Hardfloor y diez más: The Prodigy, Jeff Mills, Nathan Fake, Aphex Twin y Plastikman. Prueba `app/tests/smk37_classics.txt`. **Nadie los ha comparado aún con los discos.**
-- **BANK A y BANK B** (solo SMK-37): 64 patrones cada uno. Con KNOB BANK mantenido, OCT- es A y OCT+ es B, y al soltar se
-  queda la pantalla; con FADER BANK mantenido, igual, para guardar. OCT± sueltos cambian de dieciséis dentro del banco. El A
-  es el de siempre, del usuario; el B trae los clásicos y también se puede grabar. El B se lee directamente de la flash
-  (`0xA1000`–`0xB1FFF`, dos copias por grupo de ocho), así que solo gasta 1 KB de RAM. La copia de seguridad por USB
-  solo ve el A; el editor web, los dos. Prueba `app/tests/smk37_banks.txt`.
-- **fm1-base** pasa de `e07ebca` a `d5d27c6`, con la pantalla de los FM-1 más nuevos.
-- Medido en el emulador estricto a 360 MHz, con todos los efectos puestos: 60 % de CPU, frente al 68 % de la 1.6.1.
+- Two independently channel-filtered voices from the FM-1's single MIDI input, configurable in
+  OPTIONS > MIDI as **MIDI 1 INPUT** (default channel 3) and **MIDI 2 INPUT** (default channel 4);
+  each voice has its own sound patch and screen, and their dry outputs are hard-panned left and right.
+- HOME cycles through an overview and the two voice screens. On a voice screen, K1–K4 edit
+  cutoff/resonance/envelope/decay; press SEL to switch to accent/tuning/wave/channel. ALGO selects
+  that voice's oscillator and holding SEQ mutates that voice's patch. The overview's two cutoff
+  controls, tempo, and delay mix offer quick shared controls.
+- The overview and voice screens use an animated, jumping AcidTWO smiley with arms; MIDI 1 and
+  MIDI 2 use distinct colors.
+- On a MIDI 1 or MIDI 2 voice screen, turn the PRESETS encoder to load only that channel's sound
+  from a named preset slot. This does not change the pattern or the other voice; turn it on the
+  overview or another screen to browse and load whole presets as before. The overview shows each
+  voice's current sound name (or CUSTOM after editing). To keep a new sound for later, save the
+  current pattern as a preset; it stores both voice sounds together.
+- To meet the audio deadline with both voices, each engine uses 2× oversampling, with the
+  anti-alias filter tuned for that rate; cutoff coefficients refresh every four samples.
+- In OPTIONS > GLO, EXT MIDI prevents START/CONTINUE from launching the internal sequencer and
+  routes Note On/Off messages by channel to their respective voices. MIDI Clock remains available
+  to sync the delay. Turn EXT MIDI off to use the sequencer and its GENERATE/MUTATE actions.
+- Presets store separate patches for both voices without increasing the fixed-size preset record.
+  Existing ACID2 presets are migrated in memory on first edit.
+- The new factory patches include **LASER ACID**, **SUBTERRANEAN**, **ACID BLOOM**,
+  **NIGHT DRIVER**, **ACID WRAITH**, **CHROME FANG**, **VIOLET FOG**, and **SUB ZERO**; each has
+  contrasting Voice A/Voice B timbres.
+- Build with `./build.sh`; the package is named `AcidTWO.fwsc`. On macOS, follow `base/README.md`
+  to use the Linux toolchain in Docker.
 
-## Estado (2026-12-01): lo que trae la 1.6.1
+## Status (2026-12-29): version 1.7.3, released
 
-- **OPTIONS > FINE TUNING > CUTOFF MIN** (issue #4): el fondo del CUTOFF a 314 Hz (el del 303, de serie: suena igual que
-  la 1.6), 60 Hz o 30 Hz; el tope sigue en 2394 Hz. Con 30 Hz, ENV MOD a 0 y el CUTOFF al mínimo queda a −45 dB (medido en
-  el simulador): casi se calla, como en una TD-3; del todo no, porque la envolvente del 303 siempre abre un poco el
-  filtro. Opción del aparato, no de los presets, así que ningún preset cambia. El registro de OPTIONS pasa a OPT4: los
-  OPT3 (1.5, 1.6) y OPT2 se pasan solos (probado cargando la flash real del FM-1 de Javier en el simulador). Prueba
-  `app/tests/cutmin.txt`; probado en el FM-1 real.
+The FM-1 and SMK-37 PRO share a release, with a separate package for each device. Version 1.7.3
+adds SEQUENCER ON/OFF and passes the computer's clock through the SMK-37 MIDI OUT; 1.7.2 added
+CONTRAST with any color and SCENE; 1.7.1 added the full screen reader on the SMK-37. Javier tested
+it on both devices. Version 1.7 added:
 
-## Estado (2026-12-01): lo que trae la 1.6
+- **DENSITY no longer changes notes**: lowering it removes steps while retaining their notes,
+  accents, and slides; raising it restores them. RANGE, ACCENTS, and SLIDES change only their own
+  attributes and preserve manual edits. Test: `app/tests/density.txt`.
+- **OPTIONS > SOUND MODEL**: A CLASSIC (the original) and B CIRCUIT. **SLIDE TIME**: AUTO
+  (120 ms in A, 23 ms in B), 23, 60, 120, or 220 ms. The settings record advances to OPT5;
+  OPT4, OPT3, and OPT2 migrate automatically. Test: `app/tests/model.txt`.
+- **Effects**: CRUSH in DRIVE, PHASER in CHORUS, delay up to 1.2 s, and Fune's ROOM reverb in
+  place of the plate, with SIZE replacing PRE-DELAY. Presets still load, but reverb and delay do
+  not sound identical to version 1.6.1. Test: `app/tests/fx17.txt`.
+- **EUCLID** (in EDIT) and the **USB browser display** (issue #2).
+- **LOW CUT**, the ninth page: removes bass after DRIVE and before the other effects (OFF, 60, 90,
+  130, 190, 280, 400, and 600 Hz; 12 dB per octave). It is saved with the preset in previously
+  unused bits, so older presets load with it OFF and sound bit-identical when it is OFF.
+  Test: `app/tests/lowcut.txt`.
+- **Two LFOs**: on the FM-1, press LFO (K1–K4 replace F1–F4). On the SMK-37, **ARP** opens LFO 1,
+  and another press opens LFO 2. F1 DEPTH (0 by default, so it starts off), F2 WAVE (SINE, TRI,
+  smoothed RANDOM), F3 RATE (always tempo-synced: 8, 4, 2, or 1 bars; 1/2, 1/4, 1/8, or 1/16),
+  and F4 DEST (CUTOFF, RESO, ENV MOD, DECAY, ACCENT, DRIVE, DLY MIX, and REV MIX; LFO 2 starts
+  at RESO). PLAY starts them; they stay aligned to the steps, including with MIDI Clock. They add
+  to the knob or step lock, and two LFOs targeting the same control add together. DEPTH at 100%
+  spans half the knob's range in either direction. Settings are saved with the preset in unused
+  record bytes, so old presets load with the LFOs off and sound bit-identical while they remain
+  off. On the SMK-37, mutate slides and accents with **OCT- + ARP**. The LFO pages show a waveform
+  in place of the cyclist, with the current phase centered (at 1/16 the wave stays still while
+  its marker moves) and the other LFO behind it in gray. Tests: `app/tests/smk37_lfo.txt` and
+  `fm1_lfo.txt`.
+- **Step loop** (SMK-37 only): hold SEQ and press two pads to loop between them on the visible
+  16-step page. Pressing one pad alone cancels the loop and leaves STEPS unchanged; the sequence
+  keeps counting in the background and returns to the right step. The loop is not saved; loading
+  another pattern or setting STEPS below its start cancels it. SEQ + one pad still sets the last
+  step, now when released. Test: `app/tests/smk37_loop.txt`.
+- **Effect, LOW CUT, and LFO step locks** (FM-1, with its keyboard above the knobs): press a pad
+  and move a fader on its page. While the pad is held, the dial turns purple and shows the step's
+  value; a white dot marks the knob's value. DLY MIX and REV MIX locks act as sends, so a step's
+  echo continues after the step ends. Like other locks, these are not saved with the pattern.
+  Test: `app/tests/smk37_locks_fx.txt`.
+- **Octave while recording** (SMK-37 only): in SEQ REC and LIVE REC, OCT- and OCT+ transpose the
+  keyboard without transposing the sequence. Test: `app/tests/smk37_rec_oct.txt`.
+- **FM-1: each button opens its own pages** (29/12): HOME (VCF, VOICE), FX (DRIVE, LOW CUT,
+  CHORUS, DELAY, REVERB), LFO (LFO 1, LFO 2), EDIT (editor, EUCLID, TURING, PATTERN, SEQ), SEL
+  (patterns), and ENV (scales); press again to open the next tab. FX and LFO remember the last
+  tab. **SELECT no longer changes pages; it controls TEMPO** (the step in the editor, and list
+  navigation in lists). WAVE is only in ALGO; SCALE and ROOT are in ENV.
+- **FM-1: patterns on the keys** (29/12), like the SMK-37 banks: two banks of 64. **SEL** opens
+  the list; a white key loads a pattern (while playing, it waits for the current pattern to end,
+  without changing tempo). **SELECT** or the first four black keys selects the visible 16;
+  **PRESETS** selects bank A or B; **hold SEL + keys** makes a chain of up to 32 patterns in a
+  loop (not saved); **press ENV twice** to delete. **SAVE + a white key** saves to that slot; if it
+  is occupied, press the same key again to confirm, then SELECT chooses another name. Each
+  pattern also stores its sound. Unsaved edits revert when you return to a pattern, until power
+  off. K1–K4 control the last page opened in HOME, FX, or LFO. Test: `fm1_patterns.txt`.
+- **FM-1: SEQ** creates a new line when released; after holding it for half a second (the display
+  says SEQ MUTATE), it **mutates** the current line. While playing, a new line waits for the next
+  bar and a mutation waits until the pattern ends (NEXT); OCT− + REC cancels either action.
+- **FM-1: hold SEQ + white keys**, on any page: press two keys to loop between those steps
+  without changing STEPS or the pattern; one key cancels the loop and sets the last step. As on
+  the SMK-37, the loop is not saved and loading another pattern clears it. Test: `fm1_loop.txt`.
+- **FM-1: OPTIONS > PATTERN LOADS**: ALL (default) loads the pattern and its sound; SEQ ONLY
+  loads only the sequence. Saved OPTIONS are preserved. Test: `fm1_loads.txt`.
+- **The screen on a computer, on both devices**: use the web editor's SCREEN tab (Chrome or Edge),
+  or use the animated strip in OBS, rendered on the computer (`tools/banda`, one program per
+  device). The FM-1 strip now also displays its LFOs.
+- **FM-1, REC: step sequencer.** In EUCLID it stays on the ring; from other pages it opens the
+  editor. The 16 white keys are the steps: tap to add a note (a hard press adds an accent) and tap
+  again to remove it. Hold a key for over 0.4 s to select that step; K1–K4 edit it (in EUCLID,
+  hold the key to edit the step; release it to use the EUCLID knobs). Test: `fm1_steps.txt`.
+  **Undo moved from REC to OCT− + REC.**
+- **FM-1, ARP: step locks.** Hold a white key and turn K1–K4 to lock that page's controls (ALGO
+  locks the wave). HOME, FX, and LFO change pages without releasing the key; ARP + the held key
+  clears its locks. In EDIT pages, the screen does not change: while the key is held, K1–K4 still
+  control the last visible HOME, FX, or LFO page. Notes are unchanged. Locks are not saved with
+  the preset, as on the SMK-37. Test: `fm1_locks.txt`. On both devices, the first four black keys
+  select the 16-step pages.
+- **FM-1: EUCLID with HITS, STEPS, ROTATE, and ACCENTS**, plus its ring; SEQ generates a Euclidean
+  line there. SEQ no longer needs a double press, and LOCK is gone (a preset saved with LOCK loads
+  without it). Test: `fm1_euclid.txt`.
+- **TURING**: on the FM-1, the third EDIT tab, with LOCK, NOTES, RANGE, and ACCENTS on K1–K4
+  (test: `fm1_turing.txt`). On the SMK-37, it is the third SEQ screen (EUCLID, SEQUENCER, TURING;
+  `<` and `>` also navigate them): the line's notes form a loop that changes as it plays, like
+  Music Thing's Turing Machine. F1 LOCK: at 100%, the line stays unchanged; below that, each note
+  may change to another note in the scale (at 50%, one in four; at 0%, all notes). F2 NOTES sets
+  the loop length, 1–16 or ALL; with 5 notes over 8 steps, their positions change each loop.
+  F3 RANGE sets how high they can go. Rhythm, accents, slides, and step locks are untouched; this
+  runs on top of EUCLID. A pattern always loads with LOCK at 100% and NOTES at ALL; the saved
+  pattern is not changed, and OCT− + REC restores the previous line. NOTES displays the note
+  loop instead of the steps. LOCK, NOTES, and RANGE are not saved; notes are. Test:
+  `app/tests/smk37_turing.txt`.
+- **RATE** (FM-1, with SWING, on the SEQ page: K3 and K4) sets step duration: 1 BAR, 1/2, 1/4,
+  1/8, 1/8T, 1/16 (the previous default), 1/16T, or 1/32. **Hold SEQ + `<` or `>`** to halve or
+  double the rate from any screen; **F4** on SEQUENCER and in the editor cycles through all eight
+  values (F4 used to be SLIDES on SEQUENCER, which remains on K8). Tempo does not change: delay,
+  LFOs, and MIDI Clock keep running, including with external MIDI Clock. From PLAY, steps stay
+  aligned to their grid, so returning to 1/16 restores synchronization. RATE is saved with the
+  pattern in a previously unused byte; older patterns load at 1/16. Tests: `app/tests/smk37_rate*.txt`.
+- **Knobs after recording** (SMK-37 only): notes recorded in SEQ REC or LIVE REC are retained,
+  but DENSITY can remove and restore them, while ACCENTS and SLIDES apply their own settings.
+  Notes added manually with a pad remain. **Hold a pad + K1–K8 and OCT** also work during SEQ REC
+  and in the editor. In a tied step, accent, slide, and octave apply to the whole note. While a
+  pad is held, the page does not change if more than 16 steps are playing. Test:
+  `smk37_rec_knobs.txt`.
+- **SMK-37 button assignments**: **PATCH** switches between VCF and VOICE; **PARA** opens SEQ and
+  PATTERN (the step editor is OCT− + PARA); **BT** opens the preset list and loads the highlighted
+  preset within it (save with OCT− + BT, or FADER BANK + pad); **SCALE** opens scales.
+- **SCALE: 46 scales.** On the FM-1, **ENV** opens and closes the screen: SELECT or K1 navigates
+  the list; K2 changes ROOT (test: `fm1_scales.txt`). On the SMK-37, press SCALE. CHROMATIC is
+  first, followed by seven groups: ACID, MODES, MINOR, MAJOR, EAST, TENSE, and MICRO. `<`, `>`,
+  F1, or the MOD wheel (up goes to the beginning on both devices) navigates the list; F2 changes
+  ROOT (K6 remains DENSITY). Press SCALE again to return. Below the list is one octave, as on the
+  original system: the scale is blue, the tonic has a dot, sequenced notes are white, and played
+  notes are purple; the note or chord name is shown. The voice is monophonic: a chord is displayed
+  and sent over MIDI, but only the last key sounds. The ten MICRO scales tune each degree in
+  cents (shown on its key), including when played; MIDI sends the nearest semitone. A chromatic
+  pattern (including the classics) maps to the nearest scale notes and returns intact in
+  CHROMATIC. Patterns saved with a new scale are not readable by older firmware. Tests:
+  `smk37_scales.txt` and `smk37_scales_classic.txt`.
+- **Keys follow the selected scale** (FM-1, while stopped and in the editor; while playing they
+  transpose): a key outside the selected scale plays the nearest scale note (ties go down). This
+  applies to playing, MIDI, LIVE REC, SEQ REC, the editor, and pad + key. The SCALE octave shows
+  what is sounding. CHROMATIC and USER allow all notes. Incoming external MIDI and transposition
+  while the sequencer is running are unchanged. Test: `smk37_fit.txt`.
+- **USER 1–8: custom tunings** (SMK-37 only), at the end of the SCALE list. Load them in the web
+  editor's TUNINGS tab by dropping a Scala `.scl` (with an optional `.kbm`) or `.tun` file, then
+  choosing a name, octave, and slot. The tuning is stored in flash sectors `0xB2000` and `0xB3000`,
+  with a backup. Every key has its own pitch; MIDI sends the key number. Empty or deleted slots
+  use CHROMATIC. A pattern stores the slot number, not the tuning. No user tunings are bundled
+  with the firmware. The editor calculates the tuning; firmware stores only 128 pitches (SysEx
+  30–34, `app/app.c`). Tests: `node tests/tunings.mjs` (reader) and `app/tests/smk37_tune.txt`
+  (firmware; writes the first tuning with `--script`). To use locally, run `python3 -m http.server`
+  in this folder and open `http://localhost:8000/editor/` in Chrome.
+- **CHORD: EUCLID only in EUCLID** (SMK-37 only): on other screens CHORD creates an ACID line. In
+  EUCLID it avoids repeating the last three hits, rarely uses 4 or 8, and seeks three distinct
+  notes. Test: `app/tests/smk37_chord_kind.txt`.
+- **CHORD waits for the pattern end** (SMK-37 only): while playing, a new sequence (CHORD) and
+  mutations (hold CHORD, NOTE REPEAT, OCT− + ARP) take effect at step 1, with NEXT shown in amber
+  while pending. When stopped or in a chain, they happen immediately. OCT− + REC cancels them.
+  Test: `smk37_next.txt`.
+- **SWING** (SMK-37 only): hold **SEQ + K1** to set swing from 50% (straight) to 75%; 66% is a
+  triplet. The second of every two steps arrives later. It applies to 1/8, 1/16, and 1/32 steps,
+  but not triplets or steps of 1/4 or longer. It appears on the startup road (amber when not
+  straight) and is saved with RATE in the pattern. The grid does not move: CLOCK OUT and LFOs stay
+  straight, and swing also works with external clock. Tests: `smk37_swing.txt` and
+  `smk37_swing_clock.txt`.
+- **LIVE REC** (SMK-37 only): press **SEQ REC + SEQ PLAY** together. The sequence keeps playing
+  while your playing is recorded, quantized to the nearest step, with note length determined by
+  how long you hold each key (in whole steps). Recording does not stop playback. A new note
+  replaces any note it overlaps; knob movements are not recorded. Keys do not transpose during
+  recording. CHORD and NOTE REPEAT apply the last note's accent and slide; SEQ + the last C clears
+  the line; REC ends recording while playback continues; PLAY stops; OCT− + REC undoes the whole
+  take. REC flashes and LIVE REC appears in red at the top. Test: `app/tests/smk37_live.txt`.
+- **Always know where you are**: next to the battery, a theme-colored box displays the current
+  page or screen name in black (VCF, DELAY, LFO 1, EUCLID, OPTIONS, etc.). The pattern name stays
+  at the left; a longer message temporarily replaces it.
+- **Two alternating generators**: the original line generator (v5, from VCV) and a new one (v7,
+  `acid_generate_riff`) create lines with a repeating 4-, 8-, or 16-step motif and a changed
+  ending. It has seven styles (hypnotic, sparse, melodic, rolling, bouncy, long notes, and
+  offbeat), and a style is not repeated until four of its lines have passed. Probabilities are
+  derived from aggregate statistics of the 34 lines in `classics.h` (`tools/riff_corpus.py` →
+  `app/dsp/riff_corpus.h`). The first version (v6) appeared two times out of three, and 61% of
+  lines used only one or two distinct notes; now that is 21%, or 33% with v5 alone. Each pattern
+  remembers which generator created it; older patterns are unchanged. Tests:
+  `app/tests/riff.txt`, `tests/pattern_riff.c`, and `tests/pattern_variety.c`.
+- **Factory acid classics** (`app/classics.h`), with playful names: 16 occupy FM-1 slots 17–32
+  (unused by saved patterns), and 34 are in SMK-37 BANK B (B1–B34). A/B pairs are the two lines
+  from the same track. Step data comes from published tables; the sounds are ours. Details and
+  sources are in `docs/clasicos.md`. SMK-37 adds eight from Hardfloor and ten more referencing
+  The Prodigy, Jeff Mills, Nathan Fake, Aphex Twin, and Plastikman. Test:
+  `app/tests/smk37_classics.txt`. **They have not yet been compared with the records.**
+- **BANK A and BANK B** (SMK-37 only): 64 patterns each. Hold KNOB BANK and press OCT− for A or
+  OCT+ for B; the screen remains open when released. Hold FADER BANK for the same selection while
+  saving. Press OCT± alone to move by 16 within a bank. A is the user's original bank; B contains
+  the classics and can also be recorded to. B is read directly from flash (`0xA1000`–`0xB1FFF`,
+  two copies per group of eight), using only 1 KB of RAM. USB backup includes only A; the web
+  editor includes both. Test: `app/tests/smk37_banks.txt`.
+- **fm1-base** advances from `e07ebca` to `d5d27c6`, including the newer FM-1 display.
+- Strict-emulator measurement at 360 MHz with all effects enabled: 60% CPU, versus 68% for
+  version 1.6.1.
 
-- **Editor web** (`editor/index.html`, en <https://animatek.github.io/FM1-Animatek/atek303/editor/>): el FM-1 por USB
-  desde Chrome o Edge (Web MIDI), con el aspecto de los módulos de VCV y sus seis colores. SOUND: los 32 mandos en una
-  placa, en los dos sentidos, con un visor que enseña el preset, el mando tocado o el viaje en bici al tempo del FM-1, y
-  las teclas PLAY, GENERATE, LOCK, MUTATE y UNDO. STEP EDIT: una hoja de patrón del 303 con las cuatro páginas, que se
-  pinta arrastrando. PRESETS: cargar, guardar, renombrar, borrar y ficheros `.atek` / `.atekbank`. Sin editor conectado
-  no gasta nada. El protocolo, en `EDITOR-PROPUESTA.md` y en `app/app.c` («the web editor's SysEx»).
-- **El editor se adapta al aparato**: pregunta qué hay (MORE, 40) y enseña lo que tenga. En los dos, LOW CUT y una pestaña OPTIONS
-  con el menú entero; en el SMK-37, además, RATE, SWING, los dos LFO, EUCLID y TURING (en STEP EDIT), los bancos A y B y TUNINGS. Con la
-  1.6.1 del FM-1 sigue como estaba. Un banco de 32 del FM-1 se carga en los 32 primeros del SMK-37. No tiene step locks, y «Play it here» es
-  la versión del FM-1. Prueba `app/tests/smk37_editor.txt`.
-- **Sin FM-1, suena en el navegador**: «Play it here» arranca en el editor la versión del navegador (la de `play/`, ahora
-  con la pieza `midi` de fm1-base: `emu = ["midi"]` en `fm1.toml`) y el editor la maneja con el mismo SysEx. Sus presets
-  se guardan en el navegador (los mismos que en «Try it»). Al enchufar un FM-1 el editor pasa a él y el navegador se
-  calla: solo editor. Las teclas del ordenador tocan notas (A W S E D F T G… desde C, Z/X la octava). Va también en el
-  móvil (toque), en cualquier navegador con AudioWorklet; el FM-1, solo con Web MIDI (Chrome o Edge).
-- **La carretera es el patrón**: en el viaje, cada paso es un tramo de las rayas (gris una nota, ámbar un acento, cyan
-  un slide, oscura una pausa) y el que suena pasa bajo la bici.
-- **Compila desde un clon limpio**: fm1-base es un submódulo (`base/`, fijado en `e07ebca`) y los scripts llevan
-  permiso de ejecución, para que The Firmware Hub pueda compilarlo (reproductor VIBE FM).
-- **15 presets de fábrica**: a los 12 se suman SNAKE SMILE, ACIDTRAK y MELODIIIEEE202, de la copia por USB del FM-1 de
-  Javier del 01/12 (`backups/presets/javier-2026-12-01.bak`). Esa copia solo trae el banco B (huecos 9–16: el A nunca se
-  había guardado en su flash); `tools/factory_from_backup.py --base app/factory_presets.h` toma de la cabecera de antes
-  el banco que falta y el estado de arranque. Los 15, idénticos byte a byte a los del FM-1; un FM-1 nuevo y el editor
-  en el navegador arrancan con ellos.
-- Probado en el FM-1 real el 01/12 (M-Flasher, copia doble antes de cada instalación); trece pruebas del simulador
-  (`sysex.txt` y `sysex_seq.txt` nuevas) y las del editor contra `fm1-live --usb`.
+## Status (2026-12-01): version 1.6.1
 
-## Estado (2026-11-30): lo que trae la 1.5
+- **OPTIONS > FINE TUNING > CUTOFF MIN** (issue #4): set the CUTOFF floor to 314 Hz (the original
+  303 value; sounds the same as version 1.6), 60 Hz, or 30 Hz; the top remains 2394 Hz. At 30 Hz,
+  with ENV MOD at 0 and CUTOFF at minimum, output is −45 dB in the simulator: nearly silent, as
+  on a TD-3, but not completely, because the 303 envelope always opens the filter slightly. This
+  is a device option, not a preset setting, so no preset changes. The OPTIONS record advances to
+  OPT4; OPT3 (versions 1.5 and 1.6) and OPT2 migrate automatically (tested by loading Javier's
+  real FM-1 flash in the simulator). Test: `app/tests/cutmin.txt`; also tested on a real FM-1.
 
-- **Diales**: la página principal enseña K1–K4 en fila, como los mandos bajo la pantalla, cada uno con su arco de
-  270° (ámbar K1–K2, azul K3–K4), la aguja y el valor debajo. Fuera la tira de pasos y la nota de la cabecera.
-- **El viaje**: encima de los diales, un ciclista con camiseta amarilla (dibujo propio con la idea del Bicycle Day de
-  1943) pedalea al tempo del secuenciador, también con reloj externo, por 12 biomas: montaña, taiga, tundra con aurora,
-  bosque otoñal, pradera, mediterráneo, desierto, sabana, selva, río, playa y ciudad, unos 16 compases cada uno. Con
-  STOP se para.
-- **Intro al encender** (3,5 s, cualquier tecla la salta): el ciclista entra y los biomas pasan hasta la montaña, el
-  cielo y el terreno llenan la pantalla con ATEK303 y ANIMATEK, y luego se recogen destapando la pantalla normal.
-- **Ligero**: la escena a 10 fotogramas por segundo, con formas sin suavizado (6 ms el fotograma en el emulador);
-  sonando, la cabecera solo se redibuja al cambiar el preset, PLAY o NEXT, y girar un mando redibuja solo los diales
-  (7,5 ms). La primera versión, que lo redibujaba todo en cada semicorchea, acababa colapsando en el FM-1.
-- **Colores de los módulos UZZ**: OPTIONS > COLOR son los seis de la paleta de Animatek de VCV (BLUE, ORANGE, GREEN,
-  PURPLE, CYAN, ROSE), cada azul de la pantalla pasado al color a la misma profundidad, como en los módulos. Los diales
-  van con el tema; el ámbar queda solo para los avisos (NEXT, OVERWRITE).
-- **OPTIONS > CONTRAST** (ON/OFF, desde la 1.7.2), para quien ve poco, con cualquier COLOR: negro puro, blanco y ese color.
-  Nada se distingue solo por el color: el acento es más alto, el slide acaba en punta, la ligadura es una línea y lo elegido
-  va relleno. Los step locks van en violeta (en cian con PURPLE y ROSE). El amarillo de la 1.7.1 es ahora el séptimo COLOR,
-  YELLOW; quien tenía CONTRAST pasa solo a YELLOW con CONTRAST ON y SCENE NOTES.
-- **OPTIONS > SCENE** (1.7.2): lo que va sobre los diales, RIDE (el ciclista) o NOTES (los 16 pasos con sus notas), con
-  cualquier color. El registro de opciones pasa a OPT8; los anteriores se pasan solos.
-- **El reloj del ordenador, de paso por el SMK-37** (1.7.3): con CLOCK OUT en ON, lo que llega por USB (pulsos,
-  Start, Continue y Stop) sale también por el jack MIDI OUT, y nunca de vuelta por USB. Cada pulso sale 5,8 ms después de
-  llegar, con el ritmo que traía. También con SEQUENCER en OFF. Prueba `app/tests/smk37_clock_thru.txt`.
-- **OPTIONS > SEQUENCER** (ON/OFF, 1.7.3; pedido en el issue #6): en OFF, un módulo de sonido para otro
-  secuenciador. Ni PLAY ni el Start de fuera lo arrancan, las notas que entran suenan siempre y el reloj MIDI solo lleva el
-  delay y los LFO (el Start los pone al principio); a los 2 s sin reloj, vuelven a TEMPO. El registro pasa a OPT9. Pruebas
-  `app/tests/seq_off.txt` y `smk37_seq_off.txt`.
-- **Menú de páginas sin líneas**: las pestañas separadas por puntos, la página en el color del tema y «2/8» a la derecha.
-- **El SMK-37 de secuenciador externo**: todo sale a la vez por USB y por el minijack MIDI OUT. Las notas del
-  secuenciador (SEQ NOTES OUT, de fábrica; un acento va a velocidad 127 y lo demás a 80; un slide se solapa con la
-  siguiente) y el reloj (CLOCK OUT) salen a su tiempo, no por bloques de audio, y la tecla que transporta no suena
-  fuera. Con OPTIONS > KNOB CC OUT en ON: K1–K5, 74–78; K6–K8 (DENSITY, ACCENTS, SLIDES), 81–83; con OCT−, TUNE 79,
-  WAVE 80 y VOLUME 85; MOD, 1; PITCH, pitch bend; LFO 1 y 2, 20 y 21 (64 en reposo). Un step lock manda el CC de su
-  mando justo antes de su nota, y el paso siguiente lo devuelve. F1–F4 no salen, salvo con FADER CC OUT en ON (CC 16–19).
-- **MIDI**: el mapa de CC de entrada es el de salida (74 cutoff, 75 reso, 76 env mod, 77 decay, 78 accent, 79 tune,
-  80 wave; el 71 ya no hace nada). **OPTIONS > KNOB CC OUT** (apagado de serie): K1–K4 salen por USB como CC 74–77 con
-  el valor del parámetro que mueven en su página. Las OPTIONS de la 1.4 se conservan (pasan del formato OPT2 al OPT3).
-- Probado en el FM-1 real el 30/11 (M-Flasher, copia doble de la flash antes de cada instalación); once pruebas del
-  simulador (`cc.txt` nueva).
+## Status (2026-12-01): version 1.6
 
-## Estado (2026-11-20): lo que trae la 1.4
+- **Web editor** (`editor/index.html`, at <https://animatek.github.io/FM1-Animatek/atek303/editor/>):
+  connect the FM-1 over USB from Chrome or Edge (Web MIDI). It resembles the VCV modules and uses
+  their six colors. SOUND shows all 32 controls on one panel, in both directions, and a display of
+  the preset, the touched control, or the FM-1-tempo bike ride; it also has PLAY, GENERATE, LOCK,
+  MUTATE, and UNDO. STEP EDIT is a 303 pattern sheet with four pages, edited by dragging. PRESETS
+  can load, save, rename, and delete presets and `.atek` / `.atekbank` files. It uses no resources
+  when disconnected. Protocol details are in `EDITOR-PROPUESTA.md` and `app/app.c` (the web
+  editor's SysEx).
+- **The editor adapts to the device**: it queries device capabilities (MORE, 40) and displays
+  supported features. Both devices have LOW CUT and an OPTIONS tab with the full menu; SMK-37
+  also has RATE, SWING, both LFOs, EUCLID and TURING (in STEP EDIT), banks A/B, and TUNINGS. The
+  FM-1 version 1.6.1 remains unchanged. An FM-1 bank of 32 loads into the first 32 SMK-37 slots.
+  Step locks are not supported, and “Play it here” uses the FM-1 version. Test:
+  `app/tests/smk37_editor.txt`.
+- **Play in the browser without an FM-1**: “Play it here” starts the browser version (from `play/`)
+  in the editor. It uses fm1-base's `midi` component (`emu = ["midi"]` in `fm1.toml`), and the
+  editor controls it over the same SysEx protocol. Presets are saved in the browser (shared with
+  “Try it”). When an FM-1 is connected, the editor switches to it and browser audio stops; only
+  one plays at a time. Computer keys play notes (A W S E D F T G… from C; Z/X change octave).
+  It also works on mobile by touch in browsers with AudioWorklet; the FM-1 requires Web MIDI
+  (Chrome or Edge).
+- **The road is the pattern**: each step is a section of the road markings (gray for a note, amber
+  for an accent, cyan for a slide, dark for a rest); the current step passes beneath the bike.
+- **Build from a clean clone**: fm1-base is a submodule in `base/`, pinned at `e07ebca`, and the
+  scripts are executable so The Firmware Hub can build it (VIBE FM player).
+- **15 factory presets**: SNAKE SMILE, ACIDTRAK, and MELODIIIEEE202 were added to the original
+  12, from Javier's FM-1 USB backup dated 12/01 (`backups/presets/javier-2026-12-01.bak`). That
+  backup contains only bank B (slots 9–16; bank A had never been saved to its flash).
+  `tools/factory_from_backup.py --base app/factory_presets.h` takes the missing bank and startup
+  state from the previous header. All 15 match the FM-1 byte-for-byte; a new FM-1 and the browser
+  editor start with them.
+- Tested on a real FM-1 on 12/01 (M-Flasher, with two flash backups before each install); 13
+  simulator tests (including new `sysex.txt` and `sysex_seq.txt`) and editor tests against
+  `fm1-live --usb`.
 
-- **Lector de pantalla** con el [FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/) de Charles Vestal
-  (issue #1, lo pidió João Durães): conectas el FM-1 por USB, abres la página en Chrome o Edge y oyes lo que sale en
-  pantalla, con su voz o con VoiceOver, NVDA, Orca o TalkBack. Dice la página y sus cuatro mandos al cambiar, cada
-  mando al girarlo, el editor paso a paso (nota, ACC, SLD, TIE), la lista de presets con su sitio, OPTIONS, la
-  pantalla de SAVE, PLAY/STOP y el preset que entra (LOADED, o NEXT si espera al final del patrón). Los avisos dicen
-  qué no ha pasado. Palabras en `app/words.tsv` → `words/2c594af1a0.json` en GitHub Pages.
-- Probado en el FM-1 real el 20/11 con `fm1_reader.py` mientras se tocaba; prueba nueva del simulador `reader.txt`
-  (diez en total) y la auditoría de fm1-reader sin errores.
-- Trae también lo de la 1.3 (CLK OFFSET), que no llegó a publicarse sola.
+## Status (2026-11-30): version 1.5
 
-## Estado (2026-11-14): lo que trae la 1.3
+- **Dials**: the main page shows K1–K4 in a row, like the controls below the display. Each has a
+  270° arc (amber for K1–K2, blue for K3–K4), a needle, and a value below. The step strip and
+  header note were removed.
+- **The ride**: above the dials, a cyclist in a yellow shirt (original artwork inspired by
+  Bicycle Day, 1943) pedals at sequencer tempo, including external clock, through 12 biomes:
+  mountain, taiga, aurora tundra, autumn forest, meadow, Mediterranean, desert, savanna, jungle,
+  river, beach, and city, about 16 bars each. STOP pauses it.
+- **Startup intro** (3.5 s; any key skips it): the cyclist enters and biomes pass by until the
+  mountain; sky and ground fill the screen with ATEK303 and ANIMATEK, then recede to reveal the
+  main screen.
+- **Lightweight rendering**: the scene runs at 10 fps with un-antialiased shapes (6 ms per frame
+  in the emulator). During playback, the header redraws only when the preset, PLAY, or NEXT
+  changes; turning a knob redraws only the dials (7.5 ms). The first version redrew everything
+  on every sixteenth note and eventually overloaded the FM-1.
+- **UZZ module colors**: OPTIONS > COLOR offers the six colors in Animatek's VCV palette (BLUE,
+  ORANGE, GREEN, PURPLE, CYAN, ROSE), with each screen blue replaced by the corresponding color
+  at the same brightness, as in the modules. Dials use the theme; amber is reserved for notices
+  (NEXT, OVERWRITE).
+- **OPTIONS > CONTRAST** (ON/OFF, since 1.7.2) supports every COLOR with pure black, white, and
+  the selected color. Meaning is never conveyed by color alone: accents are taller, slides end in
+  a point, ties are lines, and selected steps are filled. Step locks are purple (cyan with PURPLE
+  and ROSE themes). The yellow of 1.7.1 is now the seventh COLOR, YELLOW; existing CONTRAST users
+  migrate to YELLOW with CONTRAST ON and SCENE NOTES.
+- **OPTIONS > SCENE** (1.7.2): choose what appears above the dials, RIDE (the cyclist) or NOTES
+  (the 16 steps with their notes), in any color. The OPTIONS record advances to OPT8; older
+  versions migrate automatically.
+- **The computer clock passes through the SMK-37** (1.7.3): with CLOCK OUT on, USB clock messages
+  (pulses, Start, Continue, Stop) also go to MIDI OUT, never back to USB. Each pulse is sent 5.8 ms
+  after arrival, preserving its timing. Works with SEQUENCER off too. Test:
+  `app/tests/smk37_clock_thru.txt`.
+- **OPTIONS > SEQUENCER** (ON/OFF, 1.7.3; requested in issue #6): OFF turns the synth into a
+  sound module for an external sequencer. Neither PLAY nor incoming Start launches the internal
+  sequencer; incoming notes always sound, while MIDI Clock drives only delay and LFOs (Start
+  resets them). After 2 s without clock, they return to TEMPO. The record advances to OPT9.
+  Tests: `app/tests/seq_off.txt` and `smk37_seq_off.txt`.
+- **Page menu without lines**: tabs are separated by dots, the current page uses the theme color,
+  and “2/8” appears at the right.
+- **SMK-37 as an external sequencer**: everything is sent over USB and the MIDI OUT mini-jack.
+  Sequencer notes (SEQ NOTES OUT, on by default; accents use velocity 127, others 80; a slide
+  overlaps the next note) and clock (CLOCK OUT) are sent on time, not in audio blocks; a key that
+  transposes the sequence is not sent. With OPTIONS > KNOB CC OUT enabled: K1–K5 send CC 74–78;
+  K6–K8 (DENSITY, ACCENTS, SLIDES) send 81–83; OCT− sends TUNE 79, WAVE 80, and VOLUME 85; MOD
+  sends 1; PITCH sends pitch bend; LFO 1/2 send 20/21 (64 at rest). A step lock sends its
+  control's CC just before its note, then the next step restores the knob value. F1–F4 are not
+  sent unless FADER CC OUT is enabled (CC 16–19).
+- **MIDI**: incoming CC mappings match outgoing mappings (74 cutoff, 75 resonance, 76 env mod,
+  77 decay, 78 accent, 79 tune, 80 wave; CC 71 is unused). **OPTIONS > KNOB CC OUT** (off by
+  default) sends K1–K4 over USB as CC 74–77 with the value of the parameter they control on that
+  page. OPTIONS are preserved across the OPT2-to-OPT3 format migration from version 1.4.
+- Tested on a real FM-1 on 11/30 (M-Flasher, with two flash backups before each install); 11
+  simulator tests, including new `cc.txt`.
 
-- **OPTIONS > CLK OFFSET** (sección MIDI): −40 a +40 ms, de 1 en 1, para cuadrar el secuenciador con un reloj MIDI
-  externo. Negativo toca cada paso antes de que el reloj lo pida (con la duración del paso medida y suavizada; el
-  primero tras el Start, a su hora); positivo lo retrasa. **De serie −16 ms**: clavado con un Digitakt por TRS.
-- Las OPTIONS guardadas de la 1.2 vuelven una vez a sus valores por defecto (el formato cambia: `OPT2`).
-- Nueve pruebas del simulador (`clkofs.txt` nueva).
+## Status (2026-11-20): version 1.4
 
-## Estado (2026-11-08): lo que trae la 1.2
+- **Screen reader** with Charles Vestal's [FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/)
+  (issue #1, requested by João Durães): connect the FM-1 over USB, open the page in Chrome or Edge,
+  and hear the display read aloud with its own voice or VoiceOver, NVDA, Orca, or TalkBack. It
+  announces the page and its four controls when they change, each control as it turns, the
+  step editor (note, ACC, SLD, TIE), preset list and position, OPTIONS, SAVE, PLAY/STOP, and the
+  loaded preset (LOADED, or NEXT if it waits for the pattern to end). It also announces actions
+  that did not happen. Words are in `app/words.tsv` → `words/2c594af1a0.json` on GitHub Pages.
+- Tested on a real FM-1 on 11/20 with `fm1_reader.py` while playing; a new simulator test,
+  `reader.txt` (10 tests total), and the fm1-reader audit all passed without errors.
+- Also includes version 1.3's CLK OFFSET, which was not released separately.
 
-- **WAVE es una lista de 14 osciladores**: SAW, SAW+SUB, FAT, DETUNE+SUB, SHINE, METAL, GROWL, BREATH, WILD,
-  OCTAVES, OCT UP, FIFTH UP, SQR+SUB y SQUARE. Son las recetas del ATEK303 de VCV y bajos al estilo del Roland
-  TB-3 (solo los osciladores), con código propio: una capa antes del filtro con seno afinable, la otra onda con
-  salto y desafinado, ruido, ring y cross-mod. SAW y SQUARE en los extremos: los presets de antes suenan igual.
-- **ALGO** elige la onda desde cualquier página.
-- **Editor**: K1 semitono, K2 octava, K3 ACC/SLIDE, K4 gate; SELECT recorre el patrón entero.
-- **EDIT** recorre editor → página SEQ → página PATT; **GLO** abre OPTIONS; LOCK pasa a **OCT− + SEQ**.
-- **Lista de presets**: SEL carga al momento (también sonando) y las 16 teclas blancas son presets.
-- Probado en el FM-1 real el 08/11 (instalación con `--classic`, presets intactos); ocho pruebas del simulador.
+## Status (2026-11-14): version 1.3
 
-## Estado (2026-11-07): lo que trae la 1.1
+- **OPTIONS > CLK OFFSET** (MIDI section): −40 to +40 ms in 1 ms steps, to align the sequencer
+  with external MIDI Clock. Negative values advance each step before the clock requests it
+  (using a measured and smoothed step duration; the first step after Start remains on time);
+  positive values delay it. **Default: −16 ms**, aligned with a Digitakt over TRS.
+- Saved OPTIONS from version 1.2 reset once to defaults because the format changes to `OPT2`.
+- Nine simulator tests, including the new `clkofs.txt`.
 
-- **64 pasos** en cuatro páginas, con el generador v5 de UZZ-VCV-RACK (el mismo patrón que en VCV con la misma
-  semilla). SEQ en marcha entra en el siguiente compás; un preset, al acabar el patrón (NEXT en ámbar).
-- **Editor por páginas**: SELECT los 16 pasos de la página, K4 la página, K1 gate, K2 octava, K3 semitono,
-  OCT− + K4 la longitud (en la 1.2 cambian los mandos, ver arriba).
-- **12 presets de fábrica de Javier** (`app/factory_presets.h`, de su copia por USB); un FM-1 nuevo arranca en el 01.
-  Pantalla de guardar con OVERWRITE? NO / YES. Copia y restauración por USB (`fm1_backup.py --magic AT64`).
-- **OPTIONS** (OCT− + HOME): color, canales MIDI, notas del secuenciador y reloj por USB, y el ajuste fino del
-  ATEK303 de VCV (ver «Opciones»).
-- **Batería** arriba a la derecha y **limitador** a la salida (+3 a +6 dB de media, sin recorte duro).
-- Reloj MIDI externo clavado con el DAW (el paso 2 en el 7.º pulso). En el plugin de fm1-emu el DAW no manda
-  reloj (el plugin no convierte el transporte); con el FM-1 real, sí, por USB.
-- Todo instalado y probado en el FM-1 real el 07/11; siete pruebas del simulador en `app/tests/`.
+## Status (2026-11-08): version 1.2
 
-## Estado (2026-11-06)
+- **WAVE offers 14 oscillators**: SAW, SAW+SUB, FAT, DETUNE+SUB, SHINE, METAL, GROWL, BREATH,
+  WILD, OCTAVES, OCT UP, FIFTH UP, SQR+SUB, and SQUARE. These are the ATEK303 VCV recipes and
+  Roland TB-3-style basses (oscillators only), implemented in original code: an extra layer before
+  the filter with a tunable sine, another waveform with sync and detuning, noise, ring, and
+  cross-modulation. SAW and SQUARE are the endpoints, so older presets sound unchanged.
+- **ALGO** selects the waveform from any page.
+- **Editor**: K1 semitone, K2 octave, K3 ACC/SLIDE, K4 gate; SELECT moves through the full pattern.
+- **EDIT** cycles editor → SEQ page → PATT page; **GLO** opens OPTIONS; LOCK moves to **OCT− + SEQ**.
+- **Preset list**: SEL loads immediately, including during playback; the 16 white keys are presets.
+- Tested on a real FM-1 on 11/08 (installed with `--classic`; presets preserved); eight simulator tests.
 
-- [x] **Motor portado a C** (`app/dsp/atek_voice.c`): Open303 con nuestros cambios, el oscilador
-      ATEK y el filtro de diodos ATEK, en coma flotante simple y sin libm. El filtro elíptico de
-      12.º orden de Open303 va como seis biquads, que el `float` sí aguanta.
-- [x] **Comprobado contra el original**: −51,5 dB de diferencia y espectros a 0,03 dB (`tests/`).
-- [x] **App** (`app/app.c`): teclas mono (legato = slide, pulsación fuerte = acento), OCT−/OCT+,
-      K1–K4 en dos páginas (SELECT), SAVE, **PLAY = una línea acid de demostración** y MIDI de
-      entrada (notas, CC 71 y 74–79).
-- [x] **Compilado**: el toolchain de JieLi está en `~/.jieli` y el SDK AC79 en `~/fw-AC79_AIoT_SDK`.
-      El firmware ocupa 100 KB, sin doble precisión emulada.
-- [x] **Simulador host**: `app/tests/basic.txt` pasa 15 de 15 comprobaciones (teclas, slide,
-      acento, knobs, páginas, octava, guardar y reiniciar, MIDI).
-- [x] **Emulador**: suena. Con la demo, el audio usa el **42 % de un núcleo** (AMB-1, un 23 %), y
-      el emulador lo corre a **3,6 veces el tiempo real** (AMB-1 a 3,3; X0X a 3,0).
-- [x] **Plugin CLAP** recompilado e instalado en `~/.clap/FM-1.clap`. El firmware para cargarlo
-      está en `../firmwares/propios/atek303.fwsc`.
-- [x] Probado en Bitwig por Javier (fase 1): «suena genial».
-- [x] **Fase 2, el secuenciador** (ver abajo).
-- [x] Javier confirma que DENSITY y compañía en tiempo real se quedan así («es más divertido»).
-- [x] **Fase 3: efectos y editor de pasos** (ver abajo).
-- [x] **Probado en un FM-1 real** (06/11): instalado con `terceros/fm1-base/tools/fm1_install.py --classic`
-      después de copiar la flash entera; Javier: «funciona genial». En Linux, siempre `--classic`: la instalación
-      rápida se quedó al 2 % («USB LOST»).
-- [x] HOME recorre VCF, VOICE, PATT y SEQ (probado en el FM-1 real).
-- [x] **1.0** (`FM-1_330010000`): entra desde la V15 y desde otro firmware (AMB-1), y se sale de él. Ficha del hub en
-      `../fmhub.json`, portada en `art/cover.jpg`. Release: `./build.sh --release X.Y` y el `.fwsc` a la release de GitHub; la web, con `./build.sh --web` y `tools/site_pages.py` sobre `gh-pages`.
-- Es **nuestro firmware base**: se queda así, sin más motores (los de Plaits y la caja de ritmos, aparte).
+## Status (2026-11-07): version 1.1
 
-### Arreglo en el emulador (local, en `terceros/fm1-emu`)
+- **64 steps** across four pages, using UZZ-VCV-RACK generator v5 (the same pattern as VCV with
+  the same seed). While playing, SEQ takes effect at the next bar; a preset loads at the end of
+  the current pattern (NEXT appears in amber).
+- **Page-based editor**: SELECT chooses the page's 16 steps, K4 selects the page, K1 sets gate,
+  K2 octave, K3 semitone, and OCT− + K4 sets length (the controls changed in version 1.2; see above).
+- **12 factory presets from Javier** (`app/factory_presets.h`, from his USB backup); a new FM-1
+  starts at preset 01. Save screen offers OVERWRITE? NO / YES. USB backup and restore:
+  `fm1_backup.py --magic AT64`.
+- **OPTIONS** (OCT− + HOME): color, MIDI channels, sequencer notes and USB clock, plus the ATEK303
+  VCV fine tuning (see “Options”).
+- **Battery** at top right and an output **limiter** (+3 to +6 dB average gain, without hard clipping).
+- External MIDI Clock stays aligned to the DAW (step 2 lands on pulse 7). The fm1-emu plugin
+  receives no DAW clock (the plugin does not convert transport); a real FM-1 does, over USB.
+- Installed and tested on a real FM-1 on 11/07; seven simulator tests in `app/tests/`.
 
-La capa de hardware de fm1-base (felucca-bsp) del 06/11 comprueba que el PLL de audio tenga los
-valores con los que lo deja el arranque de M-VAVE antes de encender el sonido
-(`fm1_audio_init_checked`, en `bsp/boards/fm1/fm1_audio.h`). El emulador no los imitaba (leía 0),
-así que **cualquier firmware compilado hoy sobre fm1-base salía mudo en el emulador** (la
-plantilla y AMB-1 compilados aquí también), aunque en un FM-1 real suene. Se arregló en
-`crates/fm1-soc/src/lib.rs` (región Ana: `0x119A0` y `0x119A4` devuelven los valores de fábrica
-mientras nadie los escriba). Es un cambio local en código de otros: conviene mandárselo a Joakim
-Eriksson como issue o PR. Si se vuelve a clonar el emulador, hay que aplicarlo otra vez.
+## Status (2026-11-06)
 
-### Notas del banco de pruebas
+- [x] **Voice ported to C** (`app/dsp/atek_voice.c`): Open303 with our changes, the ATEK
+      oscillator, and the ATEK diode filter, using single-precision floats and no libm. Open303's
+      12th-order elliptic filter is implemented as six biquads, which are stable in `float`.
+- [x] **Compared with the original**: −51.5 dB difference and spectra within 0.03 dB (`tests/`).
+- [x] **App** (`app/app.c`): monophonic keys (legato = slide, hard press = accent), OCT−/OCT+,
+      K1–K4 on two pages (SELECT), SAVE, **PLAY = demo acid line**, and MIDI input (notes, CC 71,
+      and 74–79).
+- [x] **Built**: JieLi toolchain at `~/.jieli` and AC79 SDK at `~/fw-AC79_AIoT_SDK`. Firmware is
+      100 KB, with no emulated double precision.
+- [x] **Host simulator**: `app/tests/basic.txt` passes 15/15 checks (keys, slide, accent, knobs,
+      pages, octave, save/restart, MIDI).
+- [x] **Emulator**: audio plays. With the demo, audio uses **42% of one core** (AMB-1, 23%), and
+      the emulator runs at **3.6× real time** (AMB-1 at 3.3×; X0X at 3.0×).
+- [x] **CLAP plugin** rebuilt and installed at `~/.clap/FM-1.clap`. Firmware for loading it is at
+      `../firmwares/propios/atek303.fwsc`.
+- [x] Tested in Bitwig by Javier (phase 1): “sounds great.”
+- [x] **Phase 2, sequencer** (see below).
+- [x] Javier confirmed that real-time DENSITY and related controls should stay this way (“it is
+      more fun”).
+- [x] **Phase 3: effects and step editor** (see below).
+- [x] **Tested on a real FM-1** (11/06): installed with
+      `terceros/fm1-base/tools/fm1_install.py --classic` after backing up the full flash; Javier:
+      “works great.” On Linux, always use `--classic`: the fast installation stopped at 2%
+      (“USB LOST”).
+- [x] HOME cycles through VCF, VOICE, PATT, and SEQ (tested on a real FM-1).
+- [x] **1.0** (`FM-1_330010000`): enters from V15 and other firmware (AMB-1), and can exit.
+      Hub page: `../fmhub.json`; cover: `art/cover.jpg`. Release with `./build.sh --release X.Y`
+      and upload the `.fwsc` to the GitHub release; build the website with `./build.sh --web` and
+      `tools/site_pages.py` on `gh-pages`.
+- This is **our base firmware**: it stays as-is, with no additional engines (Plaits and the drum
+  machine are separate).
 
-- `fm1-emu` (sin JIT) acepta notas MIDI con `--keys "T:midi:90247f"`, y así se midió la CPU.
-- En `--keys`, los encoders del emulador van con otra numeración que `plat.h`: el encoder PRESETS es `enc6`.
-- En `fm1-live --bench`, la entrada por guion (MIDI, botones) no le llegó a ningún firmware, ni a
-  X0X: para medir se compiló una variante con la demo arrancando sola.
+### Local emulator fix (`terceros/fm1-emu`)
 
-## Fase 2: el secuenciador (2026-11-06)
+On 11/06, fm1-base's hardware layer (felucca-bsp) began checking that the audio PLL has the values
+set during M-VAVE startup before enabling sound (`fm1_audio_init_checked` in
+`bsp/boards/fm1/fm1_audio.h`). The emulator did not model those values (it read 0), so **any
+firmware built on the current fm1-base was silent in the emulator** (including the template and
+AMB-1 built here), even though it played on a real FM-1. The local fix is in
+`crates/fm1-soc/src/lib.rs` (Ana region: `0x119A0` and `0x119A4` return the factory values until
+written). This is a local change to third-party code; it should be sent to Joakim Eriksson as an
+issue or PR. Re-cloning the emulator requires applying it again.
 
-El generador de patrones del ATEK303 SEQ de **UZZ-VCV-RACK** (`src/AcidPattern.hpp`, `AcidCorpus.hpp` y lo
-que usa de `AcidGen.hpp`: la versión 5, de 64 pasos y calibrada con un corpus de líneas acid), portado a
-C en `app/dsp/acid_pattern.c`. Es el mismo algoritmo, con los mismos flujos de azar: **una semilla da
-exactamente el mismo patrón en VCV y en el FM-1**. Comprobado con `tests/pattern_golden.cpp` (el C++
-original) contra `tests/pattern_port.c`: 7.680 patrones (6 ajustes × 8 escalas × 4 longitudes —64, 32,
-16 y 7— × 40 semillas), cada uno con 6 mutaciones y su rejilla, salen idénticos byte a byte (61.440
-líneas), también con la `fm_powf` de fastmath que usa el FM-1:
+### Test-bench notes
+
+- `fm1-emu` without JIT accepts MIDI notes with `--keys "T:midi:90247f"`; this was used for CPU measurements.
+- In `--keys`, emulator encoders use different numbering from `plat.h`: PRESETS is `enc6`.
+- In `fm1-live --bench`, scripted MIDI and button input did not reach any firmware, including X0X;
+  measurements therefore used a build that starts the demo automatically.
+
+## Phase 2: sequencer (2026-11-06)
+
+The ATEK303 SEQ pattern generator from **UZZ-VCV-RACK** (`src/AcidPattern.hpp`, `AcidCorpus.hpp`,
+and the parts of `AcidGen.hpp` it uses: version 5, 64 steps, calibrated against a corpus of acid
+lines) was ported to C in `app/dsp/acid_pattern.c`. It is the same algorithm with the same random
+number streams: **the same seed produces exactly the same pattern in VCV and on the FM-1**.
+Verified by comparing `tests/pattern_golden.cpp` (the original C++) with `tests/pattern_port.c`:
+7,680 patterns (6 settings × 8 scales × 4 lengths—64, 32, 16, and 7—× 40 seeds), each with 6
+mutations and its grid, are byte-for-byte identical (61,440 lines), including with the FM-1's
+fastmath `fm_powf`:
 
 ```sh
 cd tests
@@ -321,240 +443,259 @@ gcc -std=c99 -I../app/dsp -I../base/include pattern_port.c ../app/dsp/acid_patte
 ./build/pattern_golden > build/golden.txt && ./build/pattern_port > build/port.txt && cmp build/golden.txt build/port.txt
 ```
 
-(Hasta el 2026-11-07 era la versión 4 del repo `ATEK303`, de 16 pasos.)
+(Until 2026-11-07, the `ATEK303` repository version 4 had 16 steps.)
 
-El paso, el gate, el tie y el slide siguen `Atek303Seq::process` con la voz pegada (el slide lo
-hace la voz). La resolución es de 32 muestras (0,7 ms).
+Step, gate, tie, and slide follow `Atek303Seq::process` with the voice integrated (the voice
+handles the slide). Resolution is 32 samples (0.7 ms).
 
-**Controles**
+**Controls**
 
 | | |
 | --- | --- |
-| PLAY | arranca o para (reloj interno; con reloj MIDI, lo sigue: start, stop, continue, 6 ticks por paso) |
-| HOME | VCF (CUTOFF, RESO, ENV MOD, DECAY) y VOICE (ACCENT, TUNE, GATE: la duración de las notas del secuenciador) |
-| FX | DRIVE, LOW CUT, CHORUS, DELAY y REVERB |
-| LFO | LFO 1 y LFO 2: DEPTH, WAVE, RATE, DEST |
-| EDIT | **editor** (NOTE, OCTAVE, ACC/SLIDE, GATE), **EUCLID** (HITS, STEPS, ROTATE, ACCENTS), **TURING** (LOCK, NOTES, RANGE, ACCENTS), **PATTERN** (DENSITY, RANGE, ACCENTS, SLIDES) y **SEQ** (STEPS, TEMPO, RATE, SWING) |
-| SEL | los **patrones**: las blancas cargan, SELECT los 16 a la vista, PRESETS el banco, SEL mantenido + teclas la cadena; otra vez, vuelve. En la lista de presets, carga |
-| REC | el secuenciador por pasos, en el editor o en EUCLID: las 16 blancas ponen y quitan la nota de su paso; mantenida, K1–K4 lo cambian |
-| ARP | step locks, en cualquier página: blanca mantenida + K1–K4. ARP con ella, fuera sus locks |
-| SEQ | al soltarlo, una línea nueva (en EUCLID, euclídea). Sonando, **espera al siguiente compás** (16 pasos; NEXT en ámbar mientras). Soltado tras medio segundo, muta la línea (ritmo, notas, acentos y slides), al final del patrón. + una blanca, el último paso; + dos, un bucle |
-| ENV | las escalas (SELECT o K1 la escala, K2 la tónica); otra vez, vuelve. En los patrones y en la lista, dos veces borra |
-| OCT− + REC | deshace la última línea mutada o edición |
-| SELECT | el **TEMPO** en cualquier página; en el editor mueve el paso, y en una lista, la lista |
-| GLO | **OPTIONS** (color, MIDI, ajuste fino); GLO otra vez, o cualquier botón menos OCT−, las cierra |
-| ALGO | **WAVE** desde cualquier página: SAW, las combinaciones de la capa extra, SQUARE |
-| teclas | parado: tocan la voz. Sonando: **transportan** (la tecla es la nueva raíz, como en un 303) |
-| SAVE | + una blanca: guarda ahí knobs, patrón, semilla, mutaciones, tempo, raíz y octava |
+| PLAY | Starts or stops (internal clock; follows MIDI Clock, including Start, Stop, Continue, and 6 ticks per step) |
+| HOME | VCF (CUTOFF, RESO, ENV MOD, DECAY) and VOICE (ACCENT, TUNE, GATE: sequencer note duration) |
+| FX | DRIVE, LOW CUT, CHORUS, DELAY, and REVERB |
+| LFO | LFO 1 and LFO 2: DEPTH, WAVE, RATE, DEST |
+| EDIT | **Editor** (NOTE, OCTAVE, ACC/SLIDE, GATE), **EUCLID** (HITS, STEPS, ROTATE, ACCENTS), **TURING** (LOCK, NOTES, RANGE, ACCENTS), **PATTERN** (DENSITY, RANGE, ACCENTS, SLIDES), and **SEQ** (STEPS, TEMPO, RATE, SWING) |
+| SEL | **Patterns**: white keys load; SELECT shows the 16 visible steps; PRESETS selects the bank; hold SEL and press keys to create a chain; press SEL again to return. In the preset list, loads the selection |
+| REC | Step sequencer, in the editor or EUCLID: the 16 white keys toggle their steps; hold a key and use K1–K4 to edit it |
+| ARP | Step locks on any page: hold a white key and turn K1–K4. Press ARP with the key held to remove its locks |
+| SEQ | On release, generates a new line (Euclidean in EUCLID). While playing, **waits until the next bar** (16 steps; NEXT appears in amber). Hold for half a second to mutate the line (rhythm, notes, accents, and slides) at the pattern end. + one white key sets the last step; + two sets a loop |
+| ENV | Scales (SELECT or K1 selects the scale, K2 the root); press again to return. In patterns and the preset list, press twice to delete |
+| OCT− + REC | Undo the last mutation or edit |
+| SELECT | **TEMPO** on any page; moves the step in the editor and the selection in a list |
+| GLO | **OPTIONS** (color, MIDI, fine tuning); press GLO again or any button except OCT− to close |
+| ALGO | **WAVE** on any page: SAW, the extra-layer combinations, SQUARE |
+| Keys | When stopped, play the voice. While playing, **transpose** (the key becomes the new root, as on a 303) |
+| SAVE | + a white key: save the knobs, pattern, seed, mutations, tempo, root, and octave there |
 
-Abajo, siempre, una tira de 16 pasos con los colores del editor acid de VCV y el paso en curso
-enmarcado.
+At the bottom, a 16-step strip always shows the VCV acid editor colors, with the current step
+outlined.
 
-**64 pasos (2026-11-07)**, como el ATEK303 SEQ de UZZ-VCV-RACK: cuatro páginas de un compás. STEPS
-va de 1 a 64 (32 = dos páginas). La tira y el editor enseñan la página que suena (sonando), la del
-cursor (en el editor) o la primera (parado); con más de 16 pasos, cuatro marcas encima de la tira
-dicen qué página se ve (azul) y cuáles existen (gris). El editor pasa de página al llevar el cursor
-más allá del paso 16. Los presets ocupan ahora 4 objetos de la memoria (8 en cada uno: 0xD8000,
-0xDA000, 0xD4000 y 0xD6000) y su formato cambió (`AT64`): los guardados antes no se cargan.
+**64 steps (2026-11-07)**, as in UZZ-VCV-RACK's ATEK303 SEQ: four pages per bar. STEPS ranges
+from 1 to 64 (32 = two pages). The strip and editor show the playing page during playback, the
+cursor page in the editor, or the first page while stopped. Above 16 steps, four markers above the
+strip show the visible page (blue) and the pages in use (gray). The editor switches pages when the
+cursor moves past step 16. Presets now use four memory objects (8 in each: 0xD8000, 0xDA000,
+0xD4000, and 0xD6000), and the format changed (`AT64`), so older saves will not load.
 
-**Arranque** (valores de Javier, 2026-11-07): CUTOFF 369 Hz, RESO 80 %, ENV MOD 4 %, DECAY 707 ms;
-DENSITY 100 %, RANGE 80 %, ACCENTS 51 %, SLIDES 44 %; el primer patrón crece de esos knobs.
+**Startup values** (Javier's settings, 2026-11-07): CUTOFF 369 Hz, RESO 80%, ENV MOD 4%, DECAY
+707 ms; DENSITY 100%, RANGE 80%, ACCENTS 51%, SLIDES 44%. The first pattern is generated from
+these settings.
 
-**Diferencia a propósito con VCV:** en el módulo, DENSITY, RANGE, ACCENTS y SLIDES solo cuentan en
-el siguiente GENERATE. Aquí, al girarlos, **el patrón vuelve a crecer desde la misma semilla**
-(el algoritmo v4 está hecho para eso: subir la densidad solo añade notas). Se pierden las
-mutaciones hechas. Si no convence, se vuelve al comportamiento de VCV en una línea.
+**Intentional difference from VCV:** in the module, DENSITY, RANGE, ACCENTS, and SLIDES only
+affect the next GENERATE. Here, turning them **regenerates the pattern from the same seed**
+(algorithm v4 was designed so increasing density only adds notes). Existing mutations are lost.
+If this behavior is not preferred, it can be reverted to match VCV.
 
-**Comprobado:** el simulador host pasa 25 de 25 (teclas, PLAY, avance de pasos, GENERATE, mutar,
-deshacer, LOCK, transportar, tempo, guardar y reiniciar). En el emulador suena con PLAY y con reloj
-MIDI externo (arranca con start, avanza con los ticks y para con stop). Firmware de 110 KB y CPU como
-en la fase 1 (el secuenciador apenas pesa).
+**Verified:** the host simulator passes 25/25 checks (keys, PLAY, step advance, GENERATE, mutate,
+undo, LOCK, transpose, tempo, save, and restart). In the emulator, audio plays with PLAY and
+external MIDI Clock (starts on Start, advances on ticks, and stops on Stop). Firmware is 110 KB;
+CPU use is similar to phase 1 (the sequencer adds very little overhead).
 
-**Límite conocido:** el MIDI se lee una vez por bloque de audio (5,8 ms), así que con reloj externo
-el paso puede llegar hasta 5,8 ms tarde. Si se nota, se reparte la lectura dentro del bloque.
+**Known limitation:** MIDI is read once per audio block (5.8 ms), so with external clock a step
+may be up to 5.8 ms late. If noticeable, MIDI reads can be distributed across the block.
 
-## Fase 3: efectos y editor de pasos (2026-11-06)
+## Phase 3: effects and step editor (2026-11-06)
 
-**Efectos** (`app/dsp/fx.c`), la cadena clásica del acid, de mono a estéreo: **DRIVE** (OVERDRIVE,
-RAT o FUZZ, con antialias en el clipper, TONE y LEVEL) → **MOD** (CHORUS o FLANGER) → **DELAY**
-ping-pong sincronizado al tempo (1/16 .. 1/4.; cada repetición más oscura; al girar TIME dobla el tono
-como una cinta) → **REVERB** (hasta la 1.6.1, la placa de Dattorro, con el tanque modulado y pre-delay). Las páginas,
-en el orden que pidió Javier: 5 DELAY, 6 CHORUS, 7 DRIVE, 8 REVERB (el sonido sigue el orden de arriba);
-el botón FX salta a ellas. Todos salen apagados (MIX a 0). Probados solos en el ordenador
-(`tests/fx_render.c`): estables al máximo, sin NaN, y la reverb decae siempre (DECAY topa en 0,9).
-Memoria: 204 de 336 KB de la zona de buffers (hasta la 1.6.1, 326).
+**Effects** (`app/dsp/fx.c`), the classic acid chain from mono to stereo: **DRIVE** (OVERDRIVE,
+RAT, or FUZZ, with antialiasing in the clipper, TONE, and LEVEL) → **MOD** (CHORUS or FLANGER) →
+tempo-synced ping-pong **DELAY** (1/16 to 1/4.; each repeat is darker; turning TIME shifts pitch
+like tape) → **REVERB** (through version 1.6.1, the Dattorro plate with a modulated tank and
+pre-delay). At Javier's request, the pages are ordered 5 DELAY, 6 CHORUS, 7 DRIVE, 8 REVERB (the
+audio signal follows the chain above); FX jumps to these pages. All effects start disabled (MIX
+at 0). Tested individually on the computer (`tests/fx_render.c`): stable at maximum, no NaNs, and
+the reverb always decays (DECAY tops out at 0.9). Memory: 204 of 336 KB in the buffer region
+(326 KB through version 1.6.1).
 
-Desde la 1.7 (antes, solo el SMK-37) hay además **CRUSH** (cuarto DRIVE) y **PHASER** (tercer tipo de CHORUS), a partir de los de Fune
-(`app/dsp/fune_fx.h`, MPL-2.0), y un delay de hasta 1,2 s por lado: sus líneas van a media velocidad.
+Since version 1.7 (previously SMK-37 only), there is also **CRUSH** (fourth DRIVE type) and
+**PHASER** (third CHORUS type), based on Fune's effects (`app/dsp/fune_fx.h`, MPL-2.0), plus
+delay lines up to 1.2 s per side, running at half speed.
 
-Y la reverb es otra: la **ROOM de Fune**, de Leo Kuroshita (`app/dsp/room.c`, MPL-2.0; los cambios, en su
-cabecera). Estéreo, en 16 bits y 17 KB en vez de 142. Los mandos son DECAY (0,2 a 4 s), DAMP, SIZE y MIX; SIZE ocupa el sitio
-de PRE-DELAY, así que los presets cargan igual.
-CPU en el emulador con todo puesto: alrededor del 60 % de un núcleo sonando (la voz sola, ~42 %).
+The reverb was also replaced with Leo Kuroshita's **Fune ROOM** (`app/dsp/room.c`, MPL-2.0; changes
+are noted in its header). It is stereo, uses 16-bit samples, and takes 17 KB instead of 142 KB.
+Controls are DECAY (0.2–4 s), DAMP, SIZE, and MIX; SIZE replaces PRE-DELAY, so existing presets
+still load.
+With all effects enabled, emulator CPU usage is around 60% of one core during playback (voice
+alone: about 42%).
 
-**Editor de pasos** (botón EDIT): un piano roll de una octava con las filas UP, DOWN, GATE, ACC y
-SLIDE debajo, como la hoja de patrones del 303 (la idea de Javier, con una captura de un editor de
-referencia). Desde el 2026-11-08, como pidió Javier: **SELECT** mueve el cursor por todo el patrón
-(la página a la vista lo sigue; al final vuelve al paso 1); **K1** la nota de semitono en semitono,
-**K2** la octava (UP / DOWN), **K3** ACC / SLIDE (nada, ACC, SLIDE, los dos), **K4** el gate (REST,
-NOTE, TIE); **OCT− mantenido + K4** cambia STEPS (1–64) sin salir del editor, y OCT− solo baja la
-octava al soltarlo. Una tecla pone la nota del paso y pasa al siguiente (con el secuenciador parado,
-además suena); OCT− + REC deshace; EDIT pasa a EUCLID y HOME sale a VCF. Una nota fuera de la escala pasa la
-escala a CROMÁTICA sin perder ninguna altura. La edición vuelve al patrón con `acid_import` (el
-`importRendered` del C++; 2.000 patrones van y vuelven sin cambios, `tests/pattern_import.c`).
-**Ojo:** GENERATE rehace el patrón y borra lo editado (OCT− + REC lo recupera si fue lo último). DENSITY, RANGE,
-ACCENTS y SLIDES lo hacían hasta la 1.6.1; desde la 1.7, no.
+**Step editor** (EDIT button): a one-octave piano roll with UP, DOWN, GATE, ACC, and SLIDE rows
+below, like the 303 pattern sheet (Javier's idea, based on a reference editor screenshot). As of
+2026-11-08, at Javier's request: **SELECT** moves through the full pattern (the visible page
+follows; it wraps to step 1); **K1** changes the note by semitones; **K2** changes octave
+(UP / DOWN); **K3** selects ACC / SLIDE (none, ACC, SLIDE, or both); **K4** selects gate (REST,
+NOTE, TIE). **Hold OCT− + K4** to change STEPS (1–64) without leaving the editor; OCT− alone
+lowers the octave when released. A key sets the step note and advances to the next step (and plays
+it while the sequencer is stopped); OCT− + REC undoes; EDIT switches to EUCLID and HOME returns to
+VCF. Entering a note outside the current scale switches to CHROMATIC without losing any pitches.
+Edits are converted back to the pattern with `acid_import` (the C++ `importRendered` equivalent;
+2,000 patterns round-trip unchanged, `tests/pattern_import.c`).
+**Note:** GENERATE rebuilds the pattern and discards edits (OCT− + REC restores them if they were
+the last change). DENSITY, RANGE, ACCENTS, and SLIDES also did this through version 1.6.1, but
+not since version 1.7.
 
-Pruebas del simulador: `app/tests/basic.txt` (25), `fx.txt` y `editor.txt`, todas pasan.
+Simulator tests `app/tests/basic.txt` (25), `fx.txt`, and `editor.txt` all pass.
 
-## Movimientos grabados (quitados el 2026-11-06)
+## Recorded gestures (removed 2026-11-06)
 
-Se probaron parameter locks (REC grababa por paso y había una vista de carriles con barras), pero a Javier no le
-convencieron y se quitaron el mismo día. El código, por si se retoma, quedó fuera del repo en el scratchpad de la
-sesión; con la descripción del changelog se puede rehacer.
+Parameter locks were tested (REC recorded per step and a bar-based lane view was added), but
+Javier did not like them, so they were removed the same day. The code was kept outside the
+repository in the session scratchpad in case it is revisited; it can be recreated from the
+changelog description.
 
-## Opciones (OCT− + HOME)
+## Options (OCT− + HOME)
 
-**OCT− + HOME** (OCT− mantenido y HOME) abre **OPTIONS**; HOME (o cualquier botón menos OCT−) la cierra y la
-guarda. HOME solo sigue pasando de página, aunque se mantenga; OCT− solo baja la octava al soltarlo. SELECT elige la línea y K1–K4 cambian el valor. Las opciones son del aparato, no de los presets:
-van en su propio objeto (`OBJ_OPTIONS`, 0xDE000), no se guardan con un preset ni entran en la copia por USB.
+**OCT− + HOME** (hold OCT− and press HOME) opens **OPTIONS**; HOME (or any button except OCT−)
+closes and saves it. HOME alone still changes pages, even when held; OCT− alone lowers the octave
+when released. SELECT chooses a row and K1–K4 change its value. These are device-wide options,
+not preset settings: they are stored in their own object (`OBJ_OPTIONS`, 0xDE000), are not saved
+with a preset, and are not included in USB backups.
 
-- **DISPLAY · COLOR:** ANIMATEK (los azules de VCV) o los temas de fm1-base: GREEN, AMBER, CYAN, RED y MONO. Los
-  colores del editor (nota, tie, acento, slide) salen del tono del tema.
-- **MIDI:** canal de entrada (ALL o 1–16: notas y CC de otro canal se ignoran; el reloj siempre entra), canal de
-  salida (1–16, para las teclas y el secuenciador), **SEQ NOTES OUT** (las notas del secuenciador por USB: acento
-  con velocidad 127, el resto 80; un slide manda la nota nueva antes de soltar la anterior) y **CLOCK OUT** (con
-  el reloj interno, Start, Stop y 24 pulsos por negra; con reloj externo no manda nada) y **CLK OFFSET** (−40 a
-  +40 ms, −16 de serie: con reloj externo, negativo adelanta cada paso y positivo lo retrasa; se afina de oído
-  contra la caja de ritmos).
-- **FINE TUNING:** el menú «Fine tuning» del ATEK303 de VCV, con sus mismos valores: anchura de pulso, caída de la
-  cuadrada, esquina y caída de la sierra, drive del filtro, tiempo de slide, auto-legato, saturación del OTA y de
-  salida, deriva analógica y unidad. Por defecto, los del modelo «circuit», que es como sonaba hasta ahora.
+- **DISPLAY · COLOR:** ANIMATEK (VCV blues) or the fm1-base themes: GREEN, AMBER, CYAN, RED, and
+  MONO. Editor colors (note, tie, accent, slide) are derived from the selected theme.
+- **MIDI:** input channel (ALL or 1–16; notes and CC from other channels are ignored, but clock
+  is always received), output channel (1–16, for keys and sequencer), **SEQ NOTES OUT** (send
+  sequencer notes over USB: accented notes use velocity 127, others 80; on a slide, the new note
+  is sent before the previous one is released), **CLOCK OUT** (with the internal clock, send
+  Start, Stop, and 24 pulses per quarter note; send nothing with external clock), and **CLK
+  OFFSET** (−40 to +40 ms, default −16; with external clock, negative values advance each step
+  and positive values delay it; tune by ear against the drum machine).
+- **FINE TUNING:** the ATEK303 VCV “Fine tuning” menu, with the same values: pulse width, square
+  decay, saw corner and decay, filter drive, slide time, auto-legato, OTA and output saturation,
+  analog drift, and unit. Defaults match the “circuit” model, which is how it sounded previously.
 
-## Batería
+## Battery
 
-Arriba a la derecha, en la cabecera: tres rayas con lo que queda (ámbar si está vacía) y la pila en azul
-cuando el USB da corriente (no hay línea del cargador: con USB no se sabe la carga). La nota que suena va a
-su izquierda. En la web no sale (no hay batería). Sin probar en el FM-1.
+At the top right of the header, three bars show the remaining charge (amber when empty). The
+battery icon turns blue when USB supplies power (there is no charger signal, so the charge level
+is unavailable over USB). The currently playing note appears to its left. The browser version
+does not show this indicator because it has no battery. Not tested on an FM-1.
 
-## Colores
+## Colors
 
-La paleta de los módulos Animatek de VCV (`../../VCV-Rack/UZZ-VCV-RACK/src/ui/CommonWidgets.hpp` y `AcidEditor.hpp`):
-fondo pizarra #16181C, valores en el azul de las pantallas #5DB7FF, barras y selección en el azul del logo #2C7FFF,
-rótulos #9AA2B5, grises #2C2C2C y #5A5A5A. La tira de pasos y el editor usan los colores del editor acid: nota
-#2C7FFF, tie #1E4E9C, acento #CFE6FF, slide #00C2FF y octava #7F9CC4. Van en `animatek_palette()`, que pisa la
-paleta de fm1-base al empezar la interfaz.
+The palette from Animatek's VCV modules
+(`../../VCV-Rack/UZZ-VCV-RACK/src/ui/CommonWidgets.hpp` and `AcidEditor.hpp`): slate background
+#16181C, values in the display blue #5DB7FF, bars and selection in the logo blue #2C7FFF, labels
+#9AA2B5, and grays #2C2C2C and #5A5A5A. The step strip and editor use the acid editor colors:
+note #2C7FFF, tie #1E4E9C, accent #CFE6FF, slide #00C2FF, and octave #7F9CC4. These are set in
+`animatek_palette()`, which overrides the fm1-base palette when the UI starts.
 
-## Navegador de páginas
+## Page navigator
 
-Al pie de las páginas de knobs hay una barra con 5 pestañas que se desplaza con la página (VCF, VOICE, PATT,
-SEQ, DELAY, CHOR, DRIVE, REVRB). La actual va recuadrada en el azul del logo, como en la referencia que mandó Javier,
-y hay flechas cuando quedan páginas a un lado. La tira de pasos queda justo encima.
+At the bottom of the knob pages, a five-tab bar scrolls with the selected page (VCF, VOICE, PATT,
+SEQ, DELAY, CHOR, DRIVE, REVRB). The current tab is outlined in logo blue, as in Javier's
+reference, and arrows appear when there are pages to either side. The step strip sits just above.
 
 ## Presets (2026-11-06)
 
-Desde la 1.7, 128 en dos bancos de 64 en los dos aparatos (los 32 del FM-1 de antes son A01–A32), 8 en cada objeto de la memoria de fm1-base (con copia A/B y CRC: un corte de
-luz a mitad de una escritura no los pierde). Cada preset guarda todo menos la página: patrón (con su
-semilla y mutaciones), voz, efectos, pasos, escala, raíz, tempo, octava y LOCK.
+Since version 1.7, both devices have 128 presets in two banks of 64 (the FM-1's original 32 are
+A01–A32), with 8 per fm1-base memory object (A/B copies and CRC prevent data loss if power is
+interrupted during a write). Each preset saves everything except the current page: pattern
+(including seed and mutations), voice, effects, steps, scale, root, tempo, octave, and LOCK.
 
-- **SAVE**: en la 1.7, los patrones y una tecla (arriba). Hasta la 1.6.1 abría la **pantalla de guardar** (como la del FMini-1): el hueco (de 32) con EMPTY u
-  OVERWRITE y el nombre. Se abre en el preset cargado (en la lista, en el hueco del cursor; sin
-  ninguno cargado, en el primer libre). **PRESETS** cambia de hueco (el nombre sigue al del hueco),
-  **SELECT** da otro nombre acid aleatorio de dos palabras («SQUELCH TRIP», «SNAKE LOOP»…), **SAVE**
-  guarda y **cualquier otro botón cancela**. En un hueco ocupado pregunta **OVERWRITE?** con NO / YES
-  (NO de entrada; se cambia girando cualquier encoder; SAVE confirma, y con NO vuelve atrás). También
-  guarda el estado con el que arranca.
-- **Encoder PRESETS**: el primer giro abre la **lista de presets** (los 128 huecos, 8 a la vista) en el
-  cargado; los siguientes mueven el cursor y cargan el preset que pisan: **parado, al momento;
-  en marcha, al acabar el patrón**, como en un 303 (pasa al paso 1 del nuevo; mientras espera, la
-  lista y la cabecera dicen **NEXT** en ámbar). Si se elige otro antes, entra el último. En la lista
-  (SEL encendido): **SEL** carga el del cursor **al momento**, también sonando; las **16 teclas
-  blancas** son los 16 presets donde está el cursor, con el cargado encendido y los
-  guardados a media luz, y una pulsación lo carga al momento.
-  **ENV dos veces** (en 2 s) borra el seleccionado, porque la primera solo avisa; **SAVE** abre los
-  patrones ahí, para guardar; **HOME** la cierra. Si no se toca, se cierra sola a los 6 s.
+- **SAVE**: in version 1.7, save patterns with a key (see above). Through version 1.6.1, SAVE
+  opened a **save screen** (like the FMini-1): choose a slot (out of 32) marked EMPTY or OVERWRITE
+  and give it a name. It opens on the loaded preset (or the cursor slot in the list; if none is
+  loaded, the first empty slot). **PRESETS** changes slots (the name follows the slot); **SELECT**
+  generates another random two-word acid name (“SQUELCH TRIP,” “SNAKE LOOP,” etc.); **SAVE**
+  confirms, and **any other button cancels**. For an occupied slot, it asks **OVERWRITE?** NO / YES
+  (defaults to NO; turn any encoder to change; SAVE confirms, and NO returns). It also saves the
+  startup state.
+- **PRESETS encoder**: the first turn opens the **preset list** (all 128 slots, 8 visible) at the
+  loaded preset. Further turns move the cursor and load the selected preset: **immediately while
+  stopped; at the end of the pattern while playing**, as on a 303 (playback continues at step 1
+  of the new pattern; while waiting, the list and header show **NEXT** in amber). If another
+  preset is selected before then, the latest one wins. In the list (SEL lit), **SEL** loads the
+  selected preset **immediately**, including during playback. The **16 white keys** represent
+  the 16 presets around the cursor: the loaded preset is lit, saved presets are dimmed, and
+  pressing a key loads its preset immediately.
+  Press **ENV twice** (within 2 seconds) to delete the selected preset; the first press only
+  warns. **SAVE** opens patterns there to save; **HOME** closes the list. It closes automatically
+  after 6 seconds of inactivity.
 
-**De fábrica (2026-11-07)**: un FM-1 sin presets guardados arranca con 8 en los huecos 1–8 (tabla
-`FACTORY` en `app.c`; el patrón sale de una semilla fija con los knobs del preset, igual en todos los
-FM-1). Solo se ponen donde la memoria no tiene nada: un FM-1 que ya guardó presets no los recibe, y
-uno borrado no vuelve.
+**Factory presets (2026-11-07):** an FM-1 with no saved presets starts with 8 presets in slots
+1–8 (the `FACTORY` table in `app.c`; each pattern uses a fixed seed and the preset's knob values,
+so every FM-1 gets the same patterns). Presets are installed only if memory is empty: a device
+that has already saved presets will not receive them, and deleting them does not restore them.
 
-**Los presets de Javier como los de fábrica.** Se hacen en el FM-1 y se sacan con la copia por USB
-(fm1-base, `backup = true`, magic `AT64`):
+**Use Javier's presets as factory presets.** Create them on the FM-1 and export them with the USB
+backup (fm1-base, `backup = true`, magic `AT64`):
 
-1. En el FM-1 con ATEK303, guardar los presets en los huecos que se quiera (y borrar los que sobren).
-   Un FM-1 nuevo arranca **en el preset 01** (si el 01 está vacío, en el estado del último SAVE).
-2. Pararlo (PLAY apagado) y, con el cable puesto:
-   `python3 base/tools/fm1_backup.py backup mis-presets.bak --magic AT64`
-   (en el venv con mido y python-rtmidi, como `fm1_install.py`). La copia es también la de seguridad
-   de esos presets; `restore` la devuelve (pide confirmación en la pantalla: SEL sí, HOME no).
-3. `python3 tools/factory_from_backup.py mis-presets.bak` escribe `app/factory_presets.h` (lista los
-   presets que lleva). También lee una imagen de flash de 1 MiB (la del simulador, `flash_dump`).
-   `--drop 19` deja fuera un hueco guardado sin querer (vacío en un FM-1 nuevo).
-4. `./build.sh` (y `--web`): con esa cabecera, los huecos y el arranque salen de ahí y la tabla
-   `FACTORY` deja de usarse. Borrar la cabecera vuelve a la tabla.
+1. On an FM-1 running ATEK303, save presets in the desired slots (and delete any unwanted ones).
+   A new FM-1 starts **at preset 01** (or in the state from the most recent SAVE if slot 01 is empty).
+2. Stop playback (PLAY off) and, with the USB cable connected, run:
+   `python3 base/tools/fm1_backup.py backup my-presets.bak --magic AT64`
+   (run it in the virtual environment with mido and python-rtmidi, as for `fm1_install.py`). This
+   backup also serves as a safety copy of the presets; `restore` reinstates it (confirm on the
+   screen: SEL = yes, HOME = no).
+3. `python3 tools/factory_from_backup.py my-presets.bak` writes `app/factory_presets.h` and
+   lists its presets. It can also read a 1 MiB flash image (the simulator's `flash_dump`).
+   `--drop 19` excludes an accidentally saved slot 19, leaving it empty on a new FM-1.
+4. Run `./build.sh` (and `--web`): with this header, slots and startup state come from the backup,
+   and the `FACTORY` table is no longer used. Delete the header to return to the table.
 
-Probado en el simulador: presets hechos y uno borrado → `flash_dump` → cabecera → un FM-1 nuevo
-arranca con esos presets, sin el borrado, y con el estado guardado. La cabecera vale para el FM-1 y
-la web; el simulador de `--host` se queda con la tabla, porque las pruebas de `app/tests/` cuentan
-con ella.
+Tested in the simulator: create presets and delete one → `flash_dump` → generate header → a new
+FM-1 starts with those presets and saved state, but without the deleted preset. The header works
+for both FM-1 and web builds; the `--host` simulator continues to use the table because
+`app/tests/` depends on it.
 
-**Los de fábrica ahora son los de Javier** (copia del 2026-11-07, el 19 fuera con `--drop`): 1 COSMIC
-TRAX, 2 MELTED BOX, 3 ELECTRIC PULSE, 4 ACID TRAX, 5 DUB ACID, 6 HYPER BLOB, 7 FUZZY SNAKE, 8 SPACE
-MELT, 9 LASER PULSE, 10 BUBBLE ZAP, 11 BENT LINE, 12 SQUELCH GOO. La tabla de abajo es la de `app.c`,
-la que queda sin cabecera:
+**Factory presets are now Javier's** (backup from 2026-11-07, slot 19 excluded with `--drop`):
+1 COSMIC TRAX, 2 MELTED BOX, 3 ELECTRIC PULSE, 4 ACID TRAX, 5 DUB ACID, 6 HYPER BLOB, 7 FUZZY
+SNAKE, 8 SPACE MELT, 9 LASER PULSE, 10 BUBBLE ZAP, 11 BENT LINE, 12 SQUELCH GOO. The table
+below is the `app.c` table, used when there is no generated header:
 
-| # | Nombre | Escala / raíz | BPM | Carácter |
+| # | Name | Scale / root | BPM | Character |
 | --- | --- | --- | --- | --- |
-| 1 | ACID CLASSIC | ACID / C | 125 | saw, reso alta, delay 1/8. |
-| 2 | SQUARE SQUELCH | ACID / D | 130 | square, reso al límite, overdrive |
-| 3 | RUBBER BASS | MEN / A | 120 | grave y redondo, poca reso, seco |
+| 1 | ACID CLASSIC | ACID / C | 125 | saw, high resonance, 1/8 delay |
+| 2 | SQUARE SQUELCH | ACID / D | 130 | square, maximum resonance, overdrive |
+| 3 | RUBBER BASS | MEN / A | 120 | deep and round, low resonance, dry |
 | 4 | PHRYGIAN RAT | FRIG / E | 135 | RAT |
-| 5 | DUB ACID | DOR / G | 118 | delay 1/4. largo, reverb, chorus |
-| 6 | HYPER ACID | ACID / C | 145 | denso, muchos slides, fuzz |
-| 7 | FLANGE WORM | BLUE / F | 128 | square con flanger |
-| 8 | SPACE MELT | ARM / B | 100 | decay largo, chorus, delay y reverb |
+| 5 | DUB ACID | DOR / G | 118 | long 1/4 delay, reverb, chorus |
+| 6 | HYPER ACID | ACID / C | 145 | dense, many slides, fuzz |
+| 7 | FLANGE WORM | BLUE / F | 128 | square with flanger |
+| 8 | SPACE MELT | ARM / B | 100 | long decay, chorus, delay, and reverb |
 
-Pruebas: `app/tests/steps64.txt` (64 pasos, páginas, mutación por página, preset en el hueco 32
-tras reiniciar) y `app/tests/presets.txt` (los 8 de fábrica, guardar, cambiar, recargar, sobrescribir,
-reiniciar, y el cambio en marcha que espera al final del patrón).
+Tests: `app/tests/steps64.txt` (64 steps, pages, per-page mutation, preset in slot 32 after
+restart) and `app/tests/presets.txt` (the 8 factory presets, save, switch, reload, overwrite,
+restart, and preset change deferred until the pattern ends).
 
-## Recuperación
+## Recovery
 
-Viene de fm1-base y no hay que hacer nada:
-- **Modo seguro**: si el firmware falla o se cuelga dos veces al arrancar, entra solo en un modo sin
-  sonido con el USB activo; ahí PLAY lo reintenta y REC entra en el modo de actualización del chip.
-- **REC pulsado al encender**: el modo de actualización del chip (el disco «WL82 UBOOT» de las
-  herramientas de rescate, ver `../docs/03-rescate.md`).
-- **La vía de actualización por USB** sigue viva con el firmware en marcha: cualquier instalador o The
-  Firmware Hub pueden poner otro firmware o el oficial.
+Inherited from fm1-base; no setup is needed:
+- **Safe mode**: if firmware crashes or hangs twice during startup, the device automatically enters
+  silent mode with USB active. PLAY retries startup; REC enters the chip update mode.
+- **Hold REC while powering on** to enter chip update mode (the “WL82 UBOOT” drive used by the
+  recovery tools; see `../docs/03-rescate.md`).
+- **USB update** remains available while firmware is running: any installer or The Firmware Hub
+  can install another firmware or the official one.
 
-## Pantalla de arranque
+## Boot screen
 
-La carita acid en azul Animatek, la imagen de Javier (`art/splash-smiley.png`). Para cambiarla:
-sustituir el PNG y `python3 tools/make_splash.py` (genera `app/splash_img.h`, 16 colores en tiradas,
-unos 10 KB). Se dibuja en `app_splash()`.
+The acid smiley in Animatek blue is Javier's image (`art/splash-smiley.png`). To change it, replace
+the PNG and run `python3 tools/make_splash.py` (generates `app/splash_img.h`, 16 colors in runs,
+about 10 KB). It is drawn by `app_splash()`.
 
-## Ojo con la CPU
+## CPU notes
 
-Medido en el emulador: el 42 % de un núcleo, contando instrucciones (los ciclos reales del FPU
-pueden subirlo algo). Cabe, pero es una voz cara: el 4× de sobremuestreo con cinco `tanh` por
-muestra. Si hace falta sitio para el secuenciador u otra voz, por orden: tanh más barata,
-coeficientes del filtro cada 2-4 muestras y sobremuestreo 2×, comparando cada cambio con la prueba.
+AcidTWO runs two voices at 2× oversampling; the antialias filter was tuned for that rate to preserve
+its passband, and cutoff coefficients update every four samples. In strict `fm1-live` emulation
+at 240 MHz, with both external MIDI channels active during an 8-second test, the emulator
+reported zero unfilled audio halves. The latest build measures 251080 B for the image,
+79540/98304 B for `.data + .bss`, and 258368/344064 B for the pool.
 
-## Carpetas
+## Directories
 
 ```
-app/            la app (fm1-base la compila con su plataforma)
-  app.c, app.h  teclas, knobs, pantalla, MIDI, ajustes
-  dsp/          el motor: atek_voice.c/.h, y la licencia de Open303
-  fm1.toml      nombre, identidad del paquete, opciones de compilación
-tests/          la comparación con el original: ref_render.cpp (C++), port_render.c, comparar.py
+app/            application (fm1-base builds it for its platform)
+  app.c, app.h  keys, knobs, display, MIDI, settings
+  dsp/          voice engine: atek_voice.c/.h, and Open303 license
+  fm1.toml      name, package identity, build options
+tests/          comparison with original: ref_render.cpp (C++), port_render.c, comparar.py
 base -> ../terceros/fm1-base
-build.sh        ./build.sh (firmware), --host (simulador), --web (emulador del navegador)
+build.sh        ./build.sh (firmware), --host (simulator), --web (browser emulator)
 ```
 
-## La prueba de parecido
+## Similarity test
 
 ```sh
 cd tests && mkdir -p build
@@ -564,24 +705,27 @@ gcc -std=c99 -O2 -ffp-contract=off -I../app/dsp -I../base/include -I. -o build/p
 cd build && ./ref_render ref.wav && ./port_render port.wav && python3 ../comparar.py ref.wav port.wav
 ```
 
-Cada cambio del motor tiene que seguir pasando esta comparación (o explicar por qué no).
+Every voice-engine change must continue to pass this comparison (or explain why it does not).
 
-## Plaits en el WAVE (aparcado el 2026-11-06 por decisión de Javier; el plan, por si se retoma)
+## Plaits in WAVE (shelved 2026-11-06 at Javier's request; plan if revisited)
 
-Plan del prototipo, ya investigado:
-- **Fuente:** el Plaits que lleva GATOR (`terceros/fm1-gator/third_party/eurorack`, MIT, commit 08460a69). Su único cambio útil:
-  `kSampleRate = FW_FS_HZ` en `plaits/dsp/dsp.h`; nosotros daremos `FW_FS_HZ = 44100` con un `fw_rate.h` propio.
-- **Modelos:** VA, WAVESHAPE, FORMANT (grain), HARMONIC (additive) y WAVETABLE. Ninguno lleva envolvente propia.
-- **Compilación:** fm1-base no compila C++. Hay que añadir a nuestra copia local de `tools/build.py` una opción `cxx`:
-  `pi32v2/bin/clang++` con las flags de GATOR (`-mcpu=r3 -mfprev1 -O2 -std=gnu++11 -fno-exceptions -fno-rtti
-  -fno-threadsafe-statics -fno-use-cxa-atexit -nostdinc++ -ffunction-sections -fdata-sections`), y en el host con `c++`.
-  Hacen falta unos shims propios, escritos por nosotros (GATOR los tiene en GPL-3.0-only): `<algorithm>` (min, max,
-  swap, fill, copy, sort), `<cmath>` y `<new>` (placement new), además de `__cxa_pure_virtual`.
-- **Integración en la voz:** Plaits a 44,1 kHz en bloques de 12. Su salida (×0,5) sustituye a `osc_sample()`, subida
-  a 4× por interpolación lineal, antes del filtro de diodos. La nota sale de `inst_freq` en cada bloque (así el slide
-  sigue funcionando).
-- **Pantalla:** página OSC nueva en la posición 3 (MODEL, HARMONICS, TIMBRE, MORPH). WAVE muestra la misma lista. Al
-  insertar la página cambian los índices: FX pasa a las páginas 5-8 → 6-9, y hay que actualizar las pruebas. Cambia
-  el formato de los ajustes, así que los presets anteriores se pierden (avisar a Javier).
-- **Medir:** la CPU en el emulador con la demo y todos los efectos (`--keys "700-800:PLAY"`, variante con los efectos
-  activados). Ojo: según el código de fm1-base, el FM-1 corre a 360 MHz y el emulador a 240.
+Prototype plan, already researched:
+- **Source:** Plaits from GATOR (`terceros/fm1-gator/third_party/eurorack`, MIT, commit 08460a69).
+  Its only useful change is `kSampleRate = FW_FS_HZ` in `plaits/dsp/dsp.h`; provide
+  `FW_FS_HZ = 44100` in a custom `fw_rate.h`.
+- **Models:** VA, WAVESHAPE, FORMANT (grain), HARMONIC (additive), and WAVETABLE. None has its own
+  envelope.
+- **Build:** fm1-base does not compile C++. Add a `cxx` option to the local copy of `tools/build.py`:
+  `pi32v2/bin/clang++` with GATOR's flags (`-mcpu=r3 -mfprev1 -O2 -std=gnu++11 -fno-exceptions -fno-rtti
+  -fno-threadsafe-statics -fno-use-cxa-atexit -nostdinc++ -ffunction-sections -fdata-sections`), and `c++` on the host.
+  It needs custom shims written from scratch (GATOR's are GPL-3.0-only): `<algorithm>` (min, max,
+  swap, fill, copy, sort), `<cmath>`, `<new>` (placement new), and `__cxa_pure_virtual`.
+- **Voice integration:** run Plaits at 44.1 kHz in blocks of 12. Its output (×0.5) replaces
+  `osc_sample()`, then linear interpolation upsamples it to 4× before the diode filter. Get the
+  note from `inst_freq` for each block so slides continue to work.
+- **Display:** add an OSC page at position 3 (MODEL, HARMONICS, TIMBRE, MORPH). WAVE shows the
+  same list. Inserting the page shifts indices: FX moves from pages 5–8 to 6–9, and tests must
+  be updated. The settings format changes, so old presets will be lost (notify Javier).
+- **Measure:** emulator CPU with the demo and all effects (`--keys "700-800:PLAY"`, using a build
+  with effects enabled). Note: according to fm1-base, the FM-1 runs at 360 MHz and the emulator at
+  240 MHz.

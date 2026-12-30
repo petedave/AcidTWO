@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Javier (Animatek)
  * Built on fm1-base's template (MPL-2.0, Charles Vestal).
  *
- * ATEK303 on the FM-1: the ATEK303 voice and the ATEK303 SEQ's acid pattern generator.
+ * ACID2 on the FM-1: two ATEK303 voices and the ATEK303 SEQ's acid pattern generator.
  *
  *   PLAY            the sequencer runs / stops (internal clock, or MIDI clock when it comes in)
  * The panel's buttons each have one job: a page's button opens its pages, again the next one, and nothing else goes there.
@@ -36,7 +36,8 @@
  *                   name (SELECT gives another, SAVE ends). A PRESET is everything (pattern, voice, effects, tempo, scale, root)
  *   PRESETS         the encoder opens the PRESET LIST (the 128 slots) and moves through it; a saved preset
  *                   loads as the cursor reaches it (running: at the end of the pattern, as on a 303; NEXT
- *                   until then). A fresh FM-1 comes with Javier's in slots 1..15 and 34 acid classics
+ *                   until then). On a voice screen it changes only that voice's sound. A fresh FM-1 comes
+ *                   with Javier's in slots 1..15 and 34 acid classics
  *                   (classics.h) in BANK B. Only where nothing was saved yet.
  *                   In the list (SEL lit): SEL loads the one selected at once (running too); the white keys are
  *                   the presets of the cursor's sixteen (the one loaded lit, the saved ones dim) and load
@@ -146,7 +147,7 @@ enum { SQ_DENSITY, SQ_RANGE, SQ_ACCENT, SQ_SLIDE, SQ_GATE, SQ_NKNOBS };
 
 typedef struct {
     uint32_t magic;
-    float param[AT_NPARAMS];
+    uint16_t voice_param[2][AT_NPARAMS];
     float seqk[SQ_NKNOBS];
     int8_t octave;                             /* -2 .. +2 */
     uint8_t page;
@@ -160,6 +161,62 @@ typedef struct {
     acid_pattern_t pattern;
     float fx[FX_NPARAMS];                      /* the effects: knobs 0..1, types and TIME as indices */
 } settings_t;
+#define SET_VOICE_Q 0x80u                     /* settings_t's former seven floats are now two 16-bit voice patches */
+static uint16_t param_encode(float x)
+{
+    x = fm_clampf(x, 0.0f, 1.0f);
+    return (uint16_t)(x * 65535.0f + 0.5f);
+}
+static float param_decode(uint16_t x) { return (float)x * (1.0f / 65535.0f); }
+static float legacy_param(const settings_t *t, int k)
+{
+    union { float f; uint8_t b[sizeof(float)]; } u;
+    const uint8_t *p = (const uint8_t *)t->voice_param[0] + (uint32_t)k * sizeof(float);
+    uint32_t i;
+    for (i = 0; i < sizeof(float); i++)
+        u.b[i] = p[i];
+    return u.f;
+}
+static float legacy_voice_b(int k, float a)
+{
+    if (k == AT_WAVE)
+        return (float)(AT_NOSC - 1 - at_osc_index(a)) / (float)(AT_NOSC - 1);
+    if (k == AT_CUTOFF)
+        return fm_clampf(a + 0.12f, 0.0f, 1.0f);
+    if (k == AT_RESONANCE)
+        return fm_clampf(a * 0.75f + 0.12f, 0.0f, 1.0f);
+    if (k == AT_ACCENT)
+        return fm_clampf(a + 0.10f, 0.0f, 1.0f);
+    return a;
+}
+static float param_get(const settings_t *t, int v, int k)
+{
+    float a;
+    if (!(t->locked & SET_VOICE_Q)) {
+        a = legacy_param(t, k);
+        return v ? legacy_voice_b(k, a) : a;
+    }
+    return param_decode(t->voice_param[v][k]);
+}
+static void settings_voice_migrate(settings_t *t)
+{
+    float old[AT_NPARAMS];
+    int k;
+    if (t->locked & SET_VOICE_Q)
+        return;
+    for (k = 0; k < AT_NPARAMS; k++)
+        old[k] = legacy_param(t, k);
+    for (k = 0; k < AT_NPARAMS; k++) {
+        t->voice_param[0][k] = param_encode(old[k]);
+        t->voice_param[1][k] = param_encode(legacy_voice_b(k, old[k]));
+    }
+    t->locked |= SET_VOICE_Q;
+}
+static void param_set(settings_t *t, int v, int k, float x)
+{
+    settings_voice_migrate(t);
+    t->voice_param[v][k] = param_encode(x);
+}
 #define SET_LOCK 1u                            /* set.locked bit 0: the web editor's GENERATE mutates instead of a new seed */
 #define SET_EUCLID 2u                          /* bit 1: of before the 1.7, SEQ made Euclidean lines: off as it comes in.
                                                   A bit of the old byte, so the presets keep their size and layout */
@@ -304,7 +361,10 @@ static int8_t cur_preset = -1;                 /* the one loaded (or saved) last
 #endif
 #define OPT8_MAGIC 0x4F505438u                 /* "OPT8": CONTRAST and SCENE, after COLOR (OPT7_MAGIC: the one before, by its board) */
 #undef OPT_MAGIC
-#define OPT_MAGIC 0x4F505439u                  /* "OPT9": SEQUENCER, the last */
+#define OPT9_MAGIC 0x4F505439u                 /* "OPT9": SEQUENCER, before ACID2's MIDI options */
+#undef OPT_MAGIC
+#define OPT10_MAGIC 0x4F503130u                /* "OP10": ACID2's MIDI channels and external mode */
+#define OPT_MAGIC 0x4F503131u                  /* "OP11": new factory voice presets have been offered */
 #define OPT3_MAGIC 0x4F505433u                 /* "OPT3": KNOB CC OUT added, before CUTOFF MIN */
 #define OPT2_MAGIC 0x4F505432u                 /* "OPT2": CLK OFFSET added, before KNOB CC OUT */
 enum { OP_COLOR,
@@ -319,6 +379,7 @@ enum { OP_COLOR,
        OP_PATT = OP_FINE_END,                  /* what a pattern changes: 0 the sequence alone, 1 the sound too */
        OP_MODEL,                               /* the voice's sound model: 0 A, 1 B (at_model) */
        OP_SEQ,                                 /* the sequencer: 0 off (a sound module, seq_off), 1 on */
+       OP_MIDI1_CH, OP_MIDI2_CH, OP_EXT_MIDI,
        OP_N };
 #define CLK_OFS_MAX 40                         /* OPTIONS > CLK OFFSET: -40 .. +40 ms, stored + 40 */
 typedef struct {
@@ -329,11 +390,12 @@ typedef struct {
 #endif
 } options_t;
 static options_t opt;
+static uint8_t factory_sound_upgrade, factory_sound_update_failed;
 static void options_defaults(void)
 {
     int i;
     opt.magic = OPT_MAGIC;
-    opt.v[OP_COLOR] = 0;                       /* ANIMATEK */
+    opt.v[OP_COLOR] = 0;                       /* BLUE */
     opt.v[OP_CONTRAST] = opt.v[OP_SCENE] = 0;
     opt.v[OP_MIDI_IN] = 0;                     /* every channel */
     opt.v[OP_MIDI_OUT] = 0;                    /* channel 1 */
@@ -346,12 +408,16 @@ static void options_defaults(void)
 #endif
     for (i = 0; i < AT_NOPTS; i++)
         opt.v[OP_FINE + i] = AT_OPT_DEFAULT[i];
+    opt.v[OP_FINE + AT_OPT_DRIFT] = 0;
 #if PLAT_SMK37
     opt.volume = 80;
 #endif
     opt.v[OP_PATT] = !PLAT_SMK37;              /* (the SMK-37 has a bank of buttons for each; on the FM-1 a pattern was always its sound too) */
     opt.v[OP_MODEL] = 0;
     opt.v[OP_SEQ] = 1;
+    opt.v[OP_MIDI1_CH] = 3;
+    opt.v[OP_MIDI2_CH] = 4;
+    opt.v[OP_EXT_MIDI] = 0;
 }
 static int opt_count(int i)                    /* how many choices item i has */
 {
@@ -361,6 +427,10 @@ static int opt_count(int i)                    /* how many choices item i has */
 #endif
     };
     if (i == OP_PATT || i == OP_SEQ)
+        return 2;
+    if (i == OP_MIDI1_CH || i == OP_MIDI2_CH)
+        return 17;
+    if (i == OP_EXT_MIDI)
         return 2;
     if (i == OP_MODEL)
         return AT_NMODELS;
@@ -445,6 +515,9 @@ static int options_old(int n)
     for (i = OP_SCENE + 1; i < OP_SEQ; i++)
         opt.v[i] = old.v[OLD(i)];
     opt.v[OP_SEQ] = 1;
+    opt.v[OP_MIDI1_CH] = 3;
+    opt.v[OP_MIDI2_CH] = 4;
+    opt.v[OP_EXT_MIDI] = 0;
 #if PLAT_SMK37
     opt.volume = old.volume;
 #endif
@@ -454,11 +527,32 @@ static void options_load(void)
 {
     int i, n = plat_store_load(OBJ_OPTIONS, &opt, sizeof opt),
         ok = opt.magic == OPT_MAGIC ? n == (int)sizeof opt : n > 0 && opt.magic != OPT8_MAGIC && options_old(n);
+    if (n == (int)sizeof opt && opt.magic == OPT10_MAGIC) {
+        opt.magic = OPT_MAGIC;
+        factory_sound_upgrade = 1;
+        ok = 1;
+    }
+    if (n == (int)((4u + OP_SEQ + 1u + PLAT_SMK37 + 3u) & ~3u) && opt.magic == OPT9_MAGIC) {
+        uint8_t old_v[OP_SEQ + 1u];
+#if PLAT_SMK37
+        uint8_t old_volume = ((const uint8_t *)&opt)[4u + OP_SEQ + 1u];
+#endif
+        memcpy(old_v, opt.v, sizeof old_v);
+        options_defaults();
+        memcpy(opt.v, old_v, sizeof old_v);
+#if PLAT_SMK37
+        opt.volume = old_volume;
+#endif
+        ok = 1;
+    }
     if (n == (int)((4u + OP_SEQ + PLAT_SMK37 + 3u) & ~3u) && opt.magic == OPT8_MAGIC) {   /* 1.7.2's: before SEQUENCER */
 #if PLAT_SMK37
         opt.volume = opt.v[OP_SEQ];            /* (VOLUME was in its place) */
 #endif
         opt.v[OP_SEQ] = 1;
+        opt.v[OP_MIDI1_CH] = 3;
+        opt.v[OP_MIDI2_CH] = 4;
+        opt.v[OP_EXT_MIDI] = 0;
         opt.magic = OPT_MAGIC;
         ok = 1;
     }
@@ -627,12 +721,36 @@ static void acid_name(char *out)
         out[i] = 0;
 }
 
-static at_voice_t voice;
+static at_voice_t voice, voice_b;
+static void voice_set(int which, int param, float value)
+{
+    at_set(which ? &voice_b : &voice, param, value);
+}
+static void voices_set(int param, float value)
+{
+    at_set(&voice, param, value);
+    at_set(&voice_b, param, value);
+}
+static void voices_gate(int gate, int note, int accent, int slide)
+{
+    at_gate(&voice, gate, note, accent, slide);
+    at_gate(&voice_b, gate, note, accent, slide);
+}
+static void voices_now(void)
+{
+    at_now(&voice);
+    at_now(&voice_b);
+}
+static void voices_panic(void)
+{
+    at_panic(&voice);
+    at_panic(&voice_b);
+}
 
 /* ---------------------------------------------- main loop -> render queue --- */
 enum { EV_NOTE_ON, EV_NOTE_OFF, EV_PARAM, EV_PANIC, EV_PLAY, EV_GENERATE, EV_MUTATE, EV_UNDO, EV_REGROW,
        EV_ROOT, EV_FX, EV_EDIT, EV_LOAD, EV_APPLY, EV_OPTION, EV_LOCK, EV_CHORD, EV_EUCLID, EV_CHAIN, EV_CLEAR, EV_SAVED, EV_DROP, EV_UNSAVED,
-       EV_RUN, EV_LIVE, EV_SCALE, EV_LOOP };                       /* (the SMK-37's LIVE REC) */
+       EV_RUN, EV_LIVE, EV_SCALE, EV_LOOP, EV_MIDI_CLEAR, EV_VOICE_PARAM };  /* (the SMK-37's LIVE REC) */
 /* the editor's operations (EV_EDIT: a = step, b = op | value << 8). ED_SETGATE and ED_SETART set a step as given (the
  * web editor's STEP_SET); ED_KEEP on op: the same edit as the one before it, so UNDO goes back past both */
 enum { ED_NOTE, ED_GATE, ED_ACC, ED_SLIDE, ED_OCT, ED_SEMI, ED_ARTIC, ED_SETGATE, ED_SETART,
@@ -656,8 +774,11 @@ static void post(uint32_t kind, uint32_t a, uint32_t b)
 #define NHELD 16
 static int8_t held[NHELD];
 static uint8_t nheld;
+static int8_t midi_held[2][NHELD];
+static uint8_t midi_accent[2][NHELD], midi_nheld[2];
 static volatile int32_t ui_note = -1;
 static volatile uint8_t ui_accent, ui_slide;
+static volatile uint32_t ui_hits;
 
 static volatile int8_t sq_xpose;               /* the SMK-37's keys while it runs: semitones over the pattern, -12..+24
                                                   (C4 none); not saved, as a 303's transpose is not part of the pattern */
@@ -697,11 +818,12 @@ static void voice_follow(int accent)
         int note = held[nheld - 1];
         ui_slide = (uint8_t)voice.gate;
         voice.detune = scale_cents(note);
-        at_gate(&voice, 1, note, accent, 0);
+        voice_b.detune = voice.detune;
+        voices_gate(1, note, accent, 0);
         ui_note = note;
         ui_accent = (uint8_t)accent;
     } else {
-        at_gate(&voice, 0, voice.held_note < 0 ? 36 : voice.held_note, 0, 0);
+        voices_gate(0, voice.held_note < 0 ? 36 : voice.held_note, 0, 0);
         ui_note = -1;
         ui_accent = ui_slide = 0;
     }
@@ -719,6 +841,7 @@ static void held_on(int note, uint32_t vel)
         nheld--;
     }
     held[nheld++] = (int8_t)note;
+    ui_hits++;
     voice_follow(vel >= ACCENT_VEL);
 }
 static void held_off(int note)
@@ -730,6 +853,75 @@ static void held_off(int note)
     nheld = (uint8_t)j;
     if (top || !nheld)
         voice_follow(0);
+}
+static void midi_ui_update(void)
+{
+    int which = midi_nheld[0] ? 0 : midi_nheld[1] ? 1 : -1;
+    if (which >= 0) {
+        uint8_t n = midi_nheld[which];
+        ui_note = midi_held[which][n - 1u];
+        ui_accent = midi_accent[which][n - 1u];
+        ui_slide = (uint8_t)(n > 1u);
+    } else {
+        ui_note = -1;
+        ui_accent = ui_slide = 0;
+    }
+}
+static void midi_voice_follow(int which)
+{
+    at_voice_t *v = which ? &voice_b : &voice;
+    uint8_t n = midi_nheld[which];
+    if (n) {
+        uint32_t accent = midi_accent[which][n - 1u];
+        int note = midi_held[which][n - 1u];
+        uint8_t legato = (uint8_t)v->auto_legato;
+        v->detune = 0.0f;
+        v->auto_legato = 1;
+        at_gate(v, 1, note, accent, 0);
+        v->auto_legato = legato;
+    } else {
+        at_gate(v, 0, v->held_note < 0 ? 36 : v->held_note, 0, 0);
+    }
+    midi_ui_update();
+}
+static void midi_voice_on(int which, int note, uint32_t velocity)
+{
+    uint32_t i, j;
+    for (i = j = 0; i < midi_nheld[which]; i++)
+        if (midi_held[which][i] != note) {
+            midi_held[which][j] = midi_held[which][i];
+            midi_accent[which][j++] = midi_accent[which][i];
+        }
+    midi_nheld[which] = (uint8_t)j;
+    if (midi_nheld[which] == NHELD) {
+        for (i = 1; i < NHELD; i++) {
+            midi_held[which][i - 1u] = midi_held[which][i];
+            midi_accent[which][i - 1u] = midi_accent[which][i];
+        }
+        midi_nheld[which]--;
+    }
+    midi_held[which][midi_nheld[which]] = (int8_t)note;
+    midi_accent[which][midi_nheld[which]++] = (uint8_t)(velocity >= ACCENT_VEL);
+    ui_hits++;
+    midi_voice_follow(which);
+}
+static void midi_voice_off(int which, int note)
+{
+    uint32_t i, j;
+    for (i = j = 0; i < midi_nheld[which]; i++)
+        if (midi_held[which][i] != note) {
+            midi_held[which][j] = midi_held[which][i];
+            midi_accent[which][j++] = midi_accent[which][i];
+        }
+    if (j != midi_nheld[which]) {
+        midi_nheld[which] = (uint8_t)j;
+        midi_voice_follow(which);
+    }
+}
+static void midi_voice_all_off(int which)
+{
+    midi_nheld[which] = 0;
+    midi_voice_follow(which);
 }
 
 /* ----------------------------------------------------- the sequencer (render) --- */
@@ -1660,7 +1852,8 @@ static uint32_t hash_of(uint32_t h, const void *p, uint32_t n)
 static uint32_t hash_seq(const settings_t *t, int locks)
 {
     static const uint8_t NONE = LOCK_NONE;
-    uint8_t v[5] = {(uint8_t)t->octave, t->steps, t->scale, t->root, (uint8_t)(t->locked & ~(SET_EUCLID | SET_CUT | SET_LFO | (PLAT_SMK37 ? 0 : SET_LOCK)))};
+    uint8_t v[5] = {(uint8_t)t->octave, t->steps, t->scale, t->root,
+                    (uint8_t)(t->locked & ~(SET_EUCLID | SET_CUT | SET_LFO | SET_VOICE_Q | (PLAT_SMK37 ? 0 : SET_LOCK)))};
     uint32_t i, h = hash_of(2166136261u, v, sizeof v);
     h = hash_of(h, t->seqk, sizeof t->seqk);
     h = hash_of(h, &t->pattern, sizeof t->pattern);
@@ -1671,8 +1864,13 @@ static uint32_t hash_seq(const settings_t *t, int locks)
 static uint32_t hash_snd(const settings_t *t)
 {
     uint8_t cut = (uint8_t)CUT_OF(t);
+    uint16_t param[2][AT_NPARAMS];
     uint32_t lfo = lfo_bits(t);
-    return hash_of(hash_of(hash_of(hash_of(2166136261u, t->param, sizeof t->param), t->fx, sizeof t->fx), &cut, 1), &lfo, 4);
+    int v, k;
+    for (v = 0; v < 2; v++)
+        for (k = 0; k < AT_NPARAMS; k++)
+            param[v][k] = param_encode(param_get(t, v, k));
+    return hash_of(hash_of(hash_of(hash_of(2166136261u, param, sizeof param), t->fx, sizeof t->fx), &cut, 1), &lfo, 4);
 }
 static draft_t *draft_of(int slot)
 {
@@ -1718,7 +1916,8 @@ static void draft_keep(int next)               /* the pattern there is, before `
     d->s.tempo = was.tempo;
     if (!PATT_SOUND) {
         for (k = 0; k < AT_NPARAMS; k++)
-            d->s.param[k] = was.param[k];
+        param_set(&d->s, 0, k, param_get(&was, 0, k)),
+        param_set(&d->s, 1, k, param_get(&was, 1, k));
         for (k = 0; k < FX_NPARAMS; k++)
             d->s.fx[k] = was.fx[k];
         d->s.locked = (uint8_t)((d->s.locked & ~SET_CUT) | (was.locked & SET_CUT));
@@ -1751,7 +1950,8 @@ static void preset_apply(int a, int keep)      /* a preset, whole, but the page 
                                                   sound, unless OPTIONS > PATTERN LOADS is ALL; & 2: as saved, no draft) */
 {
     const draft_t *d;
-    float param[AT_NPARAMS], fx[FX_NPARAMS];
+    uint16_t param[2][AT_NPARAMS];
+    float fx[FX_NPARAMS];
     uint32_t lfo;
     uint8_t cut;
     uint8_t page = set.page;
@@ -1759,8 +1959,10 @@ static void preset_apply(int a, int keep)      /* a preset, whole, but the page 
     int k;
     if (a < 0 || a >= NSLOTS || !pre_at(a)->used)
         return;
-    for (k = 0; k < AT_NPARAMS; k++)
-        param[k] = set.param[k];
+    for (k = 0; k < AT_NPARAMS; k++) {
+        param[0][k] = param_encode(param_get(&set, 0, k));
+        param[1][k] = param_encode(param_get(&set, 1, k));
+    }
     for (k = 0; k < FX_NPARAMS; k++)
         fx[k] = set.fx[k];
     cut = set.locked & SET_CUT;
@@ -1779,15 +1981,19 @@ static void preset_apply(int a, int keep)      /* a preset, whole, but the page 
     if (keep)
         set.tempo = tempo;
     if (keep && !PATT_SOUND) {
-        for (k = 0; k < AT_NPARAMS; k++)
-            set.param[k] = param[k];
+        for (k = 0; k < AT_NPARAMS; k++) {
+            param_set(&set, 0, k, param_decode(param[0][k]));
+            param_set(&set, 1, k, param_decode(param[1][k]));
+        }
         for (k = 0; k < FX_NPARAMS; k++)
             set.fx[k] = fx[k];
         set.locked = (uint8_t)((set.locked & ~SET_CUT) | cut);
         lfo_bits_put(&set, lfo);
     }
-    for (k = 0; k < AT_NPARAMS; k++)
-        at_set(&voice, k, set.param[k]);
+    for (k = 0; k < AT_NPARAMS; k++) {
+        voice_set(0, k, param_get(&set, 0, k));
+        voice_set(1, k, param_get(&set, 1, k));
+    }
     for (k = 0; k < FX_NPARAMS; k++)
         fx_set(k, set.fx[k]);
     fx_low_cut(CUT_OF(&set));
@@ -1878,10 +2084,16 @@ static void live_hold(int n)                   /* the key is down past the middl
 }
 #endif
 static uint8_t clk_sent;                       /* a start went out: its stop goes too, CLOCK OUT off meanwhile or not */
-/* OPTIONS > SEQUENCER OFF: a sound module for another sequencer. Nothing starts it (PLAY, a MIDI start, the editor), so the
- * notes that come in always play; the MIDI clock is only measured, for the delay's sync and the LFOs, which a start puts back
- * at their beginning. Two seconds with no clock and they go by TEMPO again */
-static int seq_off(void) { return !opt.v[OP_SEQ]; }
+/* OPTIONS > SEQUENCER OFF or EXT MIDI: transport cannot start the internal line, incoming notes play the voices directly,
+ * and the MIDI clock remains available to the delay and LFOs. Two seconds without clock returns to the local TEMPO. */
+static int seq_off(void) { return !opt.v[OP_SEQ] || opt.v[OP_EXT_MIDI]; }
+static void seq_off_say(void)
+{
+    if (opt.v[OP_EXT_MIDI])
+        app_say("EXT MIDI", "ON");
+    else
+        app_say("SEQUENCER", "OFF");
+}
 static struct { uint32_t t0, last; uint8_t n; float t16; } mclk;   /* render: the clock measured; t16 0: none */
 static void mclk_in(uint32_t st)
 {
@@ -1966,7 +2178,7 @@ static void seq_play(int on)
             preset_apply(a, pend_keep);
         }
         sq.started = 0;
-        at_gate(&voice, 0, voice.held_note < 0 ? 36 : voice.held_note, 0, 0);
+        voices_gate(0, voice.held_note < 0 ? 36 : voice.held_note, 0, 0);
         ui_note = -1;
         ui_accent = ui_slide = 0;
         sq.was_gate = 0;
@@ -2069,7 +2281,10 @@ static void seq_apply(void)
     if (note > 127)
         note = 127;
     voice.detune = scale_cents(note);
-    at_gate(&voice, gate, note, accent, slide);
+    voice_b.detune = voice.detune;
+    if (gate && (!sq.was_gate || ui_note != note))
+        ui_hits++;
+    voices_gate(gate, note, accent, slide);
     /* MIDI out: a new note before the last one's end (legato); a step that slides holds its note to the next, as the voice does */
     if ((uint32_t)(gate ? note + 1 : 0) != sq.out_note && (gate || !slide)) {
         uint8_t last = sq.out_note, last_ch = seq_ch;
@@ -2425,7 +2640,7 @@ static void lock_edit(int st, int what, int val)   /* render: a step lock turned
             steps.lock[st][k] = LOCK_NONE;
     } else if (k < NLOCKS && (k < AT_NPARAMS || (what & (int)LOCK_ABS))) {
         uint8_t was = steps.lock[st][k];
-        float x = was != LOCK_NONE ? (float)was / 200.0f : k < AT_NPARAMS ? set.param[k] : 0.0f;
+        float x = was != LOCK_NONE ? (float)was / 200.0f : k < AT_NPARAMS ? param_get(&set, 0, k) : 0.0f;
         if (what & (int)LOCK_ABS)
             x = (float)val / 200.0f;
         else if (k == AT_WAVE)
@@ -2527,17 +2742,20 @@ static void lfo_apply(float *mod, uint32_t n)  /* render, each chunk */
 static float lk_mod, lk_add[AT_NPARAMS];       /* MOD's, and the LFOs' on each */
 static int locks_set(int st)                   /* the step's values, or the knobs', into the voice; 1: some changed */
 {
-    int k, moved = 0;
+    int k, v, moved = 0;
     for (k = 0; k < AT_NPARAMS; k++) {
         uint8_t l = st < 0 ? LOCK_NONE : steps.lock[st][k];
-        float x = l == LOCK_NONE ? set.param[k] : (float)l / 200.0f;
-        if (lk_add[k] != 0.0f)
-            x = fm_clampf(x + lk_add[k], 0.0f, 1.0f);
-        if (k == AT_CUTOFF)                    /* MOD opens the filter from there to the top */
-            x += lk_mod * (1.0f - x);
-        if (voice.param[k] != x) {
-            at_set(&voice, k, x);
-            moved = 1;
+        for (v = 0; v < 2; v++) {
+            at_voice_t *engine = v ? &voice_b : &voice;
+            float x = l == LOCK_NONE ? param_get(&set, v, k) : (float)l / 200.0f;
+            if (lk_add[k] != 0.0f)
+                x = fm_clampf(x + lk_add[k], 0.0f, 1.0f);
+            if (k == AT_CUTOFF)                /* MOD opens the filter from there to the top */
+                x += lk_mod * (1.0f - x);
+            if (engine->param[k] != x) {
+                voice_set(v, k, x);
+                moved = 1;
+            }
         }
     }
     return moved;
@@ -2577,7 +2795,7 @@ static void locks_out(int st)                  /* a step's locks as their knobs'
         uint32_t v;
         if (l == LOCK_NONE && !out[i])
             continue;
-        v = l == LOCK_NONE ? (uint32_t)(set.param[KN[i]] * 127.0f + 0.5f) : ((uint32_t)l * 127u + 100u) / 200u;
+        v = l == LOCK_NONE ? (uint32_t)(param_get(&set, 0, KN[i]) * 127.0f + 0.5f) : ((uint32_t)l * 127u + 100u) / 200u;
         if (l == LOCK_NONE || out[i] != v + 1u)
             midi_cc_out(74u + (uint32_t)i, v);
         out[i] = l == LOCK_NONE ? 0 : (uint8_t)(v + 1u);
@@ -2596,7 +2814,7 @@ static void locks_note(int st)                 /* before a note starts: its own 
     }
     locks_out(st);
     if (locks_set(st))
-        at_now(&voice);
+        voices_now();
 }
 static void locks_apply(uint32_t n)                  /* render, each chunk: the step's values, or the knobs', and the wheels */
 {
@@ -2611,6 +2829,7 @@ static void locks_apply(uint32_t n)                  /* render, each chunk: the 
         lk_mod = 0.0f;
     bend = d < 0.002f && d > -0.002f ? whl_bend : bend + d * 0.1f;
     voice.bend = bend;
+    voice_b.bend = bend;
     locks_set(sq.running ? lock_step : -1);
     locks_fx(sq.running ? lock_step : -1);
     if (!sq.running)
@@ -2635,6 +2854,34 @@ static void midi_in(void)                      /* render: the packets that came 
                 seq_clock(st);
             continue;
         }
+        if (opt.v[OP_EXT_MIDI] && st < 0xF0u && (st & 0xF0u) == 0xB0u && d1 == 123u) {
+            uint32_t ch = (st & 15u) + 1u;
+            midi_count++;
+            if (opt.v[OP_MIDI1_CH] == ch)
+                midi_voice_all_off(0);
+            if (opt.v[OP_MIDI2_CH] == ch)
+                midi_voice_all_off(1);
+            continue;
+        }
+        if (opt.v[OP_EXT_MIDI] && st < 0xF0u
+            && ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u)) {
+            uint32_t ch = (st & 15u) + 1u;
+            int on = (st & 0xF0u) == 0x90u && d2 != 0u;
+            midi_count++;
+            if (opt.v[OP_MIDI1_CH] == ch) {
+                if (on)
+                    midi_voice_on(0, (int)d1, d2);
+                else
+                    midi_voice_off(0, (int)d1);
+            }
+            if (opt.v[OP_MIDI2_CH] == ch) {
+                if (on)
+                    midi_voice_on(1, (int)d1, d2);
+                else
+                    midi_voice_off(1, (int)d1);
+            }
+            continue;
+        }
         if (opt.v[OP_MIDI_IN] && st < 0xF0u && (st & 15u) != opt.v[OP_MIDI_IN] - 1u)
             continue;                          /* OPTIONS: another channel */
         midi_count++;
@@ -2653,15 +2900,16 @@ static void midi_in(void)                      /* render: the packets that came 
             }
             for (i = 0; i < 7u; i++)
                 if (d1 == CC_PARAM[i][0]) {
-                    at_set(&voice, CC_PARAM[i][1], (float)d2 / 127.0f);
-                    set.param[CC_PARAM[i][1]] = (float)d2 / 127.0f;
+                    param_set(&set, 0, CC_PARAM[i][1], (float)d2 / 127.0f);
+                    param_set(&set, 1, CC_PARAM[i][1], (float)d2 / 127.0f);
+                    voices_set(CC_PARAM[i][1], (float)d2 / 127.0f);
                 }
         }
     }
 }
 
 
-static float mono[APP_BLOCK], fxl[APP_BLOCK], fxr[APP_BLOCK];
+static float voice_l[APP_BLOCK], voice_r[APP_BLOCK], fx_bus[APP_BLOCK], fxl[APP_BLOCK], fxr[APP_BLOCK];
 
 /* the output stage, before MASTER: +6 dB, a limiter (both sides together: 1 ms attack, 80 ms release, to 0.8) and a
  * soft clip from 0.8 for what the attack lets through, so the peaks are rounded to just under full scale instead of
@@ -2695,8 +2943,8 @@ static void limit(float *l, float *r)
 /* The render in three steps, so that a build with a second core (fm1-dock's module) can run the effects of one block
  * there while this core makes the voice of the next: app_render_events (what the main loop posted, MIDI in: all that
  * changes the voice's, the sequencer's and the effects' settings), app_render_fx (the effects, the limiter and the
- * gain: a mono block into the output; it touches nothing the other two do) and app_render_voice (the sequencer and
- * the voice: a mono block). app_render, the platform's, is the three in turn. */
+ * gain: the shared FX return and panned stereo output; it touches nothing the other two do) and app_render_voice
+ * (the sequencer and both voices). app_render, the platform's, is the three in turn. */
 static void app_render_events(void)
 {
     while (q_r != q_w) {
@@ -2706,11 +2954,14 @@ static void app_render_events(void)
         else if (kind == EV_NOTE_OFF)
             held_off((int)a);
         else if (kind == EV_PARAM)
-            at_set(&voice, (int)a, (float)b / 1000.0f);
+            voices_set((int)a, (float)b / 1000.0f);
+        else if (kind == EV_VOICE_PARAM && a < 2u * AT_NPARAMS)
+            voice_set((int)(a / AT_NPARAMS), (int)(a % AT_NPARAMS), param_decode((uint16_t)b));
         else if (kind == EV_PANIC) {
             nheld = 0;
+            midi_nheld[0] = midi_nheld[1] = 0;
             if (!sq.running) {
-                at_panic(&voice);
+                voices_panic();
                 ui_note = -1;
             }
         } else if (kind == EV_PLAY) {
@@ -2747,7 +2998,8 @@ static void app_render_events(void)
             loop_e = 0;
             loop_a = (uint8_t)a;
             loop_e = (uint8_t)b;
-        }
+        } else if (kind == EV_MIDI_CLEAR)
+            midi_voice_all_off((int)a);
 #if PLAT_SMK37
         else if (kind == EV_CLEAR) {
             pend_off();
@@ -2798,8 +3050,10 @@ static void app_render_events(void)
             seq_edit((int)a, (int)(b & 0xFFu), (int)(b >> 8));
         else if (kind == EV_APPLY) {           /* a restore: the settings as they are now, into the sound */
             int k;
-            for (k = 0; k < AT_NPARAMS; k++)
-                at_set(&voice, k, set.param[k]);
+            for (k = 0; k < AT_NPARAMS; k++) {
+                voice_set(0, k, param_get(&set, 0, k));
+                voice_set(1, k, param_get(&set, 1, k));
+            }
             for (k = 0; k < FX_NPARAMS; k++)
                 fx_set(k, set.fx[k]);
             fx_low_cut(CUT_OF(&set));
@@ -2813,8 +3067,10 @@ static void app_render_events(void)
             set.locked &= (uint8_t)~SET_EUCLID;
             seq_render_grid();
             euc_find();
-        } else if (kind == EV_OPTION)            /* OPTIONS: a fine-tuning choice into the voice */
+        } else if (kind == EV_OPTION) {          /* OPTIONS: a fine-tuning choice into both voices */
             at_option(&voice, (int)a, (int)b);
+            at_option(&voice_b, (int)a, (int)b);
+        }
         else if (kind == EV_LOAD && a < NSLOTS && pre_at(a)->used) {
             if (b & 1u)                        /* SEL or a key in the list: at once, running or not */
                 pend_preset = -1;
@@ -2858,7 +3114,7 @@ static void app_render_events(void)
     midi_in();
     fx_tempo(sq.running && sq.ext ? sq.t16 : free_t16());
 }
-static void app_render_voice(float *out, uint32_t n)
+static void app_render_voice(float *left, float *right, uint32_t n)
 {
     uint32_t off;
     for (off = 0; off < n; off += CHUNK) {     /* the sequencer at 0.7 ms, the voice between */
@@ -2868,21 +3124,25 @@ static void app_render_voice(float *out, uint32_t n)
 #endif
         seq_chunk(c);
         locks_apply(c);
-        at_render(&voice, out + off, c);
+        at_render(&voice, left + off, c);
+        at_render(&voice_b, right + off, c);
         sq.now += c;
     }
 }
-static void app_render_fx(const float *in, int32_t *lr, uint32_t n, uint32_t master_q12)
+static void app_render_fx(const float *left, const float *right, int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t i;
     float gain = (float)master_q12 / 4096.0f * 8300000.0f;
     static float gain_now;
-    fx_process(in, fxl, fxr, n);
+    for (i = 0; i < n; i++)
+        fx_bus[i] = 0.5f * (left[i] + right[i]);
+    fx_process(fx_bus, fxl, fxr, n);
     for (i = 0; i < n; i++) {
+        float l = left[i] + fxl[i] - fx_bus[i], r = right[i] + fxr[i] - fx_bus[i];
         gain_now += (gain - gain_now) * 0.004f;
-        limit(&fxl[i], &fxr[i]);
-        lr[2 * i] = (int32_t)fm_clampf(fxl[i] * gain_now, -8388000.0f, 8388000.0f);
-        lr[2 * i + 1] = (int32_t)fm_clampf(fxr[i] * gain_now, -8388000.0f, 8388000.0f);
+        limit(&l, &r);
+        lr[2 * i] = (int32_t)fm_clampf(l * gain_now, -8388000.0f, 8388000.0f);
+        lr[2 * i + 1] = (int32_t)fm_clampf(r * gain_now, -8388000.0f, 8388000.0f);
     }
 }
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -2893,11 +3153,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     mo_block();
 #endif
     app_render_events();
-    app_render_voice(mono, n);
+    app_render_voice(voice_l, voice_r, n);
 #if PLAT_SMK37
     mo_on = 0;
 #endif
-    app_render_fx(mono, lr, n, master_q12);
+    app_render_fx(voice_l, voice_r, lr, n, master_q12);
 }
 
 void app_panic(void)
@@ -2912,7 +3172,8 @@ void app_panic(void)
     }
     sq.running = 0;
     sq.started = 0;
-    at_panic(&voice);
+    midi_nheld[0] = midi_nheld[1] = 0;
+    voices_panic();
     ui_note = -1;
 }
 
@@ -2924,12 +3185,21 @@ static void settings_defaults(void)
     acid_params_t p;
     at_init(&d, SR);
     set.magic = SET_MAGIC;
-    for (i = 0; i < AT_NPARAMS; i++)
-        set.param[i] = d.param[i];
-    set.param[AT_CUTOFF] = 0.08f;              /* Javier's start (2026-11-07): 369 Hz, reso 80 %, env mod 4 %, */
-    set.param[AT_RESONANCE] = 0.80f;           /* decay 707 ms; density 100 %, range 80 %, accents 51 %, slides 44 % */
-    set.param[AT_ENVMOD] = 0.34f;
-    set.param[AT_DECAY] = 0.50f;
+    set.locked = SET_VOICE_Q;
+    for (i = 0; i < AT_NPARAMS; i++) {
+        param_set(&set, 0, i, d.param[i]);
+        param_set(&set, 1, i, d.param[i]);
+    }
+    param_set(&set, 0, AT_CUTOFF, 0.08f);       /* Javier's start (2026-11-07): 369 Hz, reso 80 %, env mod 4 %, */
+    param_set(&set, 0, AT_RESONANCE, 0.80f);    /* decay 707 ms; density 100 %, range 80 %, accents 51 %, slides 44 % */
+    param_set(&set, 0, AT_ENVMOD, 0.34f);
+    param_set(&set, 0, AT_DECAY, 0.50f);
+    param_set(&set, 1, AT_CUTOFF, 0.34f);
+    param_set(&set, 1, AT_RESONANCE, 0.58f);
+    param_set(&set, 1, AT_ENVMOD, 0.25f);
+    param_set(&set, 1, AT_DECAY, 0.42f);
+    param_set(&set, 1, AT_ACCENT, 0.62f);
+    param_set(&set, 1, AT_WAVE, 0.46f);
     acid_params_default(&p);
     set.seqk[SQ_DENSITY] = 1.0f;
     set.seqk[SQ_RANGE] = 0.80f;
@@ -2941,7 +3211,7 @@ static void settings_defaults(void)
     set.steps = 16;
     set.scale = 0;
     set.root = 0;
-    set.locked = 0;
+    set.locked = SET_VOICE_Q;
     set.tempo = 125;
     set.mutation_counter = 0;
     set.lfo[0] = set.lfo[1] = set.lfo[2] = 0;
@@ -3003,36 +3273,77 @@ static const factory_t FACTORY[] = {
      {0, .5f, .6f, .6f, 1, .20f, .6f, .45f, 3, .35f, .5f, .10f, .6f, .4f, .2f, 0}},
     {"SPACE MELT", {.5f, .26f, .70f, .50f, .70f, .50f, 1}, {.40f, .55f, .40f, .60f, .90f}, 16, 3, 11, 100, 0x303A0008u,
      {0, .5f, .6f, .6f, 0, .25f, .6f, .35f, 4, .55f, .4f, .30f, .85f, .35f, .4f, .35f}},
+    {"LASER ACID", {.5f, .22f, .88f, .72f, .28f, .82f, 1}, {.78f, .54f, .72f, .62f, .78f}, 16, 0, 0, 132, 0x303A0009u,
+     {1, .52f, .55f, .62f, 0, .26f, .5f, .08f, 2, .38f, .52f, .16f, .62f, .38f, .20f, .02f}},
+    {"SUBTERRANEAN", {.5f, .16f, .55f, .42f, .62f, .58f, 0}, {.72f, .34f, .46f, .38f, .92f}, 16, 1, 9, 116, 0x303A000Au,
+     {0, .46f, .52f, .58f, 1, .18f, .63f, .26f, 5, .58f, .34f, .27f, .78f, .48f, .34f, .22f}},
+    {"ACID BLOOM", {.5f, .30f, .76f, .58f, .46f, .68f, 0}, {.58f, .48f, .62f, .54f, .82f}, 16, 3, 4, 124, 0x303A000Bu,
+     {2, .48f, .58f, .57f, 0, .32f, .53f, .12f, 3, .44f, .48f, .20f, .70f, .40f, .25f, .12f}},
+    {"NIGHT DRIVER", {.5f, .26f, .92f, .78f, .32f, .78f, 1}, {.86f, .62f, .70f, .66f, .74f}, 16, 2, 2, 140, 0x303A000Cu,
+     {3, .42f, .56f, .64f, 1, .22f, .68f, .32f, 1, .32f, .56f, .08f, .72f, .34f, .28f, .05f}},
+    {"ACID WRAITH", {.5f, .21f, .94f, .82f, .22f, .90f, 1}, {.88f, .58f, .76f, .70f, .72f}, 16, 0, 0, 138, 0x303A000Du,
+     {3, .55f, .62f, .62f, 1, .28f, .72f, .24f, 2, .34f, .52f, .22f, .68f, .36f, .22f, .08f}},
+    {"CHROME FANG", {.5f, .40f, .73f, .60f, .44f, .74f, 0}, {.74f, .48f, .66f, .55f, .82f}, 16, 2, 2, 126, 0x303A000Eu,
+     {1, .48f, .58f, .64f, 1, .24f, .70f, .30f, 4, .44f, .48f, .14f, .72f, .38f, .26f, .10f}},
+    {"VIOLET FOG", {.5f, .25f, .58f, .35f, .72f, .48f, 1}, {.52f, .40f, .52f, .42f, .94f}, 16, 4, 9, 112, 0x303A000Fu,
+     {0, .42f, .54f, .58f, 1, .20f, .62f, .40f, 6, .62f, .38f, .34f, .84f, .48f, .36f, .28f}},
+    {"SUB ZERO", {.5f, .12f, .88f, .48f, .62f, .68f, 0}, {.80f, .32f, .60f, .44f, .90f}, 16, 1, 9, 118, 0x303A0010u,
+     {0, .56f, .58f, .66f, 0, .25f, .5f, .04f, 5, .48f, .40f, .22f, .78f, .46f, .30f, .12f}},
 };
 #define NFACTORY ((int)(sizeof FACTORY / sizeof FACTORY[0]))
+static void factory_make(int i, int slot)
+{
+    const factory_t *f = &FACTORY[i];
+    acid_params_t p;
+    int k;
+    settings_defaults();
+    for (k = 0; k < AT_NPARAMS; k++)
+        param_set(&set, 0, k, f->v[k]);
+    param_set(&set, 1, AT_TUNING, f->v[AT_TUNING]);
+    param_set(&set, 1, AT_CUTOFF, fm_clampf(f->v[AT_CUTOFF] + (i & 1 ? -0.12f : 0.15f), 0.0f, 1.0f));
+    param_set(&set, 1, AT_RESONANCE, fm_clampf(f->v[AT_RESONANCE] * 0.72f + 0.12f, 0.0f, 1.0f));
+    param_set(&set, 1, AT_ENVMOD, fm_clampf(f->v[AT_ENVMOD] * 0.8f, 0.0f, 1.0f));
+    param_set(&set, 1, AT_DECAY, fm_clampf(f->v[AT_DECAY] * 0.86f, 0.0f, 1.0f));
+    param_set(&set, 1, AT_ACCENT, fm_clampf(f->v[AT_ACCENT] + 0.10f, 0.0f, 1.0f));
+    param_set(&set, 1, AT_WAVE, (float)((at_osc_index(f->v[AT_WAVE]) + 5 + i) % AT_NOSC) / (float)(AT_NOSC - 1));
+    for (k = 0; k < SQ_NKNOBS; k++)
+        set.seqk[k] = f->sk[k];
+    for (k = 0; k < FX_NPARAMS; k++)
+        set.fx[k] = f->fx[k];
+    set.steps = f->steps;
+    set.scale = f->scale;
+    set.root = f->root;
+    set.tempo = f->tempo;
+    p = gen_params();
+    acid_generate(&set.pattern, &p, f->seed);
+    for (k = 0; k < 15 && f->name[k]; k++)
+        presets[slot].name[k] = f->name[k];
+    for (; k < 15; k++)
+        presets[slot].name[k] = 0;
+    presets[slot].s = set;
+    presets[slot].used = 1;
+}
 static void factory_presets(void)              /* into slots 0.. of an empty bank A, through the settings record */
 {
     settings_t keep = set;
-    int i, k;
-    for (i = 0; i < NFACTORY; i++) {
-        const factory_t *f = &FACTORY[i];
-        acid_params_t p;
-        settings_defaults();
-        for (k = 0; k < AT_NPARAMS; k++)
-            set.param[k] = f->v[k];
-        for (k = 0; k < SQ_NKNOBS; k++)
-            set.seqk[k] = f->sk[k];
-        for (k = 0; k < FX_NPARAMS; k++)
-            set.fx[k] = f->fx[k];
-        set.steps = f->steps;
-        set.scale = f->scale;
-        set.root = f->root;
-        set.tempo = f->tempo;
-        p = gen_params();
-        acid_generate(&set.pattern, &p, f->seed);
-        for (k = 0; k < 15 && f->name[k]; k++)
-            presets[i].name[k] = f->name[k];
-        for (; k < 15; k++)
-            presets[i].name[k] = 0;
-        presets[i].s = set;
-        presets[i].used = 1;
+    int i;
+    for (i = 0; i < NFACTORY; i++)
+        factory_make(i, i);
+    set = keep;
+}
+static int factory_extra_presets(int first)     /* added after the original backed-up factory bank */
+{
+    settings_t keep = set;
+    int i, slot, added = 0;
+    for (i = first; i < NFACTORY; i++) {
+        slot = 16 + i;
+        if (slot < NPRESETS && !presets[slot].used) {
+            factory_make(i, slot);
+            added = 1;
+        }
     }
     set = keep;
+    return added;
 }
 
 static void bytes_copy(void *d, const void *s, uint32_t n)
@@ -3053,7 +3364,8 @@ static int settings_ok(const settings_t *t)
                 && t->steps <= ACID_MAX_STEPS && t->scale < ACID_SCALES_LEN && t->root < 12u && t->tempo >= 30u
                 && t->tempo <= 300u;
     for (i = 0; ok && i < AT_NPARAMS; i++)
-        ok = t->param[i] >= 0.0f && t->param[i] <= 1.0f;
+        ok = param_get(t, 0, i) >= 0.0f && param_get(t, 0, i) <= 1.0f
+          && param_get(t, 1, i) >= 0.0f && param_get(t, 1, i) <= 1.0f;
     for (i = 0; ok && i < SQ_NKNOBS; i++)
         ok = t->seqk[i] >= 0.0f && t->seqk[i] <= 1.0f;
     for (i = 0; ok && i < FX_NPARAMS; i++)
@@ -3178,12 +3490,19 @@ static int preset_flash(int slot)
 static void store_load(void)
 {
     int i, b;
+#ifdef FACTORY_BANKS
+    int extra_bank_missing = 0;
+#endif
     int ok = plat_store_load(OBJ_SETTINGS, &set, sizeof set) == (int)sizeof set && settings_ok(&set);
     for (b = 0; b < NPRESETS / PRESETS_PER_OBJ; b++) {
         preset_t *bank = &presets[b * PRESETS_PER_OBJ];
         if (plat_store_load(PRESET_OBJ(b), bank, sizeof(preset_t) * PRESETS_PER_OBJ)
             != (int)(sizeof(preset_t) * PRESETS_PER_OBJ)) {
             int k;
+#ifdef FACTORY_BANKS
+            if (b == 3)
+                extra_bank_missing = 1;
+#endif
             for (k = 0; k < PRESETS_PER_OBJ; k++)
                 bank[k].used = 0;
 #ifdef FACTORY_BANKS
@@ -3195,9 +3514,25 @@ static void store_load(void)
 #endif
         }
     }
+#ifdef FACTORY_BANKS
+    if (extra_bank_missing)
+        factory_extra_presets(8);
+#endif
     for (i = 0; i < NPRESETS; i++)              /* a preset from another layout is not loaded */
         if (presets[i].used && (presets[i].used != 1u || !settings_ok(&presets[i].s)))
             presets[i].used = 0;
+#ifdef FACTORY_BANKS
+    if (factory_sound_upgrade) {
+        int added = factory_extra_presets(12);
+        int saved = !added || plat_store_save(PRESET_OBJ(3), &presets[24], sizeof(preset_t) * PRESETS_PER_OBJ) == 0;
+        if (saved && plat_store_save(OBJ_OPTIONS, &opt, sizeof opt) == 0)
+            factory_sound_upgrade = 0;
+        else {
+            opt.magic = OPT10_MAGIC;
+            factory_sound_update_failed = 1;
+        }
+    }
+#endif
     b_load();
 #if PLAT_SMK37
     tune_load();
@@ -3223,15 +3558,22 @@ void app_init(void)
 {
     int i;
     at_init(&voice, SR);
+    at_init(&voice_b, SR);
     options_load();
     for (i = 0; i < AT_NOPTS; i++)
+    {
         at_option(&voice, i, opt.v[OP_FINE + i]);
+        at_option(&voice_b, i, opt.v[OP_FINE + i]);
+    }
     at_model(&voice, opt.v[OP_MODEL]);
+    at_model(&voice_b, opt.v[OP_MODEL]);
     store_load();
     draft_boot();
     acid_sanitize_ex(&set.pattern, set.scale, 1);   /* (as preset_apply: a slide at the end of a held note stays) */
-    for (i = 0; i < AT_NPARAMS; i++)
-        at_set(&voice, i, set.param[i]);
+    for (i = 0; i < AT_NPARAMS; i++) {
+        voice_set(0, i, param_get(&set, 0, i));
+        voice_set(1, i, param_get(&set, 1, i));
+    }
     fx_init(SR);
     for (i = 0; i < FX_NPARAMS; i++)
         fx_set(i, set.fx[i]);
@@ -3349,6 +3691,18 @@ static struct {
     uint8_t oct_hold, oct_used;                /* OCT- held, and used in a combination meanwhile (+ HOME, + K4) */
     uint8_t opts, opt_cur, opt_dirty;          /* the OPTIONS menu: up, its item, changed (saved as it closes) */
 } ui;
+static uint8_t home_screen, home_bank;        /* 0 overview, 1 MIDI 1, 2 MIDI 2; each voice has two knob banks */
+static uint16_t voice_mutations[2];
+#if !PLAT_SMK37
+static int home_visible(void)
+{
+    return (set.page == 0u || set.page == 1u) && !ui.opts && !ui.save && !ui.list && !ui.edit && !ui.view;
+}
+static int home_voice(void) { return home_screen == 2u; }
+#else
+static int home_visible(void) { return 0; }
+static int home_voice(void) { return 0; }
+#endif
 
 static void text_cat(char *d, const char *s)
 {
@@ -3404,7 +3758,7 @@ static float knob_value(int k)                 /* 0..1, for the bar */
              : n > 1 ? (float)v / (float)(n - 1) : 0.0f;
     }
     if (k >= 0 && k < AT_NPARAMS)
-        return set.param[k];
+        return param_get(&set, 0, k);
     if (k >= K_SQ && k < K_SQ + SQ_NKNOBS)
         return set.seqk[k - K_SQ];
     if (k == K_STEPS)
@@ -3575,7 +3929,7 @@ static void knob_turn(int k, int32_t det)
     int32_t v;
     float step = det > 1 || det < -1 ? 0.02f : 0.01f;
     if (k >= 0 && k < AT_NPARAMS) {
-        float x = set.param[k];
+        float x = param_get(&set, 0, k);
         if (k == AT_WAVE) {                    /* one entry of the list a detent */
             int i = at_osc_index(x) + (det > 0 ? 1 : -1);
             if (i < 0 || i >= AT_NOSC)
@@ -3583,9 +3937,10 @@ static void knob_turn(int k, int32_t det)
             x = (float)i / (float)(AT_NOSC - 1);
         } else
             x = fm_clampf(x + (float)det * step, 0.0f, 1.0f);
-        if (x == set.param[k])
+        if (x == param_get(&set, 0, k))
             return;
-        set.param[k] = x;
+        param_set(&set, 0, k, x);
+        param_set(&set, 1, k, x);
         post(EV_PARAM, (uint32_t)k, (uint32_t)(x * 1000.0f + 0.5f));
     } else if (k >= K_SQ && k < K_SQ + SQ_NKNOBS) {
         float *x = &set.seqk[k - K_SQ];
@@ -3767,10 +4122,61 @@ static void save_open(void)
     save_slot_to(slot);
 }
 #endif
-/* the PRESETS encoder: the first turn opens the list on the preset loaded; then each detent moves the cursor
- * over the slots, and a saved preset under it loads at once */
+/* Match a voice's current patch to the named preset slot it came from. */
+static int voice_sound_slot(int v)
+{
+    int i, k;
+    for (i = 0; i < NSLOTS; i++) {
+        const preset_t *p = pre_at(i);
+        if (!p->used)
+            continue;
+        for (k = 0; k < AT_NPARAMS; k++)
+            if (param_encode(param_get(&set, v, k)) != param_encode(param_get(&p->s, v, k)))
+                break;
+        if (k == AT_NPARAMS)
+            return i;
+    }
+    return -1;
+}
+static const char *voice_sound_name(int v)
+{
+    int slot = voice_sound_slot(v);
+    return slot >= 0 ? pre_at(slot)->name : "CUSTOM";
+}
+static void voice_sound_step(int v, int32_t d)
+{
+    int source = voice_sound_slot(v), slot, i, k;
+    int32_t remaining = d < 0 ? -d : d;
+    if (!remaining)
+        return;
+    if (source < 0)
+        source = loaded_preset >= 0 ? loaded_preset : d > 0 ? NSLOTS - 1 : 0;
+    slot = source;
+    while (remaining--) {
+        for (i = 0; i < NSLOTS; i++) {
+            slot = (slot + (d > 0 ? 1 : NSLOTS - 1)) % NSLOTS;
+            if (pre_at(slot)->used)
+                break;
+        }
+        if (i == NSLOTS)
+            return;
+    }
+    for (k = 0; k < AT_NPARAMS; k++) {
+        float value = param_get(&pre_at(slot)->s, v, k);
+        param_set(&set, v, k, value);
+        post(EV_VOICE_PARAM, (uint32_t)(v * AT_NPARAMS + k), param_encode(value));
+    }
+    set_dirty = 1;
+    ui.redraw = 1;
+    app_say(v ? "MIDI 2 SOUND" : "MIDI 1 SOUND", pre_at(slot)->name);
+}
+/* PRESETS on a voice page swaps one patch; elsewhere it navigates whole presets. */
 static void preset_step(int32_t d)
 {
+    if (home_visible() && home_screen != 0u) {
+        voice_sound_step(home_screen - 1u, d);
+        return;
+    }
     if (!ui.list) {
         ui.list = 1;
         ui.list_cur = (int8_t)(cur_preset >= 0 ? cur_preset : 0);
@@ -3782,6 +4188,23 @@ static void preset_step(int32_t d)
     }
     ui.del_t = 0;
     ui.list_until = plat_ms() + 6000u;
+    ui.redraw = 1;
+}
+static void voice_param_turn(int v, int k, int32_t det)
+{
+    float x = param_get(&set, v, k), y;
+    if (k == AT_WAVE) {
+        int i = at_osc_index(x) + (det > 0 ? 1 : -1);
+        if (i < 0 || i >= AT_NOSC)
+            return;
+        y = (float)i / (float)(AT_NOSC - 1);
+    } else
+        y = fm_clampf(x + (float)det * (det > 1 || det < -1 ? 0.02f : 0.01f), 0.0f, 1.0f);
+    if (y == x)
+        return;
+    param_set(&set, v, k, y);
+    post(EV_VOICE_PARAM, (uint32_t)(v * AT_NPARAMS + k), param_encode(y));
+    set_dirty = 1;
     ui.redraw = 1;
 }
 /* in the list, SEL or a white key: the preset loads at once (running too, without waiting for the pattern's end) */
@@ -4160,6 +4583,32 @@ static int stp_seq(void);
 #define EDITING (ui.edit || stp_seq())         /* the cursor is on view: the editor, or EUCLID's REC */
 #endif
 static int32_t view_base(void);
+static void voice_patch_mutate(int v)
+{
+    int i;
+    for (i = 0; i < 2; i++) {
+        uint32_t r;
+        int k, dir;
+        float x, y;
+        name_rng ^= name_rng << 13;
+        name_rng ^= name_rng >> 17;
+        name_rng ^= name_rng << 5;
+        r = name_rng;
+        k = AT_CUTOFF + (int)(r % (AT_NPARAMS - 1));
+        dir = r & 0x100u ? 1 : -1;
+        x = param_get(&set, v, k);
+        y = k == AT_WAVE
+          ? (float)(at_osc_index(x) + dir < 0 ? 0 : at_osc_index(x) + dir >= AT_NOSC ? AT_NOSC - 1 : at_osc_index(x) + dir) / (float)(AT_NOSC - 1)
+          : fm_clampf(x + (float)dir * (float)(1u + (r >> 9) % 3u) * 0.01f, 0.0f, 1.0f);
+        if (y != x) {
+            param_set(&set, v, k, y);
+            post(EV_VOICE_PARAM, (uint32_t)(v * AT_NPARAMS + k), param_encode(y));
+        }
+    }
+    voice_mutations[v]++;
+    set_dirty = 1;
+    app_say(v ? "MIDI 2 MUTATE" : "MIDI 1 MUTATE", "PATCH CHANGED");
+}
 /* the editor: SELECT moves the cursor over the whole pattern (wrapping at its end); the page on view follows it */
 static void edit_move(int32_t d)
 {
@@ -4176,7 +4625,7 @@ static const char *const OPT_LABEL[OP_N] = {"COLOR", "CONTRAST", "SCENE", "MIDI 
     "OTA SATURATION", "OUT SATURATION", "ANALOG DRIFT", "UNIT", "CUTOFF MIN",
     "PATTERN LOADS",
     "SOUND MODEL",
-    "SEQUENCER",
+    "SEQUENCER", "MIDI 1 INPUT", "MIDI 2 INPUT", "EXT MIDI",
 };
 static const char *const OPT_SECTION[OP_N] = {"DISPLAY", 0, 0, "MIDI", 0, 0, 0, 0, 0,
 #if PLAT_SMK37
@@ -4185,7 +4634,7 @@ static const char *const OPT_SECTION[OP_N] = {"DISPLAY", 0, 0, "MIDI", 0, 0, 0, 
     "FINE TUNING", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     "PATTERNS",
     "SOUND",
-    "SEQUENCER",
+    "SEQUENCER", "MIDI", 0, 0,
 };
 static void opt_value_text(int i, char *t)
 {
@@ -4217,6 +4666,14 @@ static void opt_value_text(int i, char *t)
         text_cat(t, "ALL");
     else if (i == OP_MIDI_IN || i == OP_MIDI_OUT)
         int_text(i == OP_MIDI_IN ? v : v + 1, t);
+    else if (i == OP_MIDI1_CH || i == OP_MIDI2_CH) {
+        if (v)
+            int_text(v, t);
+        else
+            text_cat(t, "OFF");
+    }
+    else if (i == OP_EXT_MIDI)
+        text_cat(t, v ? "ON" : "OFF");
     else if (i == OP_CLK_OFS) {                /* "+12 MS", "0 MS", "-5 MS" */
         if (v > CLK_OFS_MAX)
             text_cat(t, "+");
@@ -4242,6 +4699,10 @@ static void opt_change(int i, int32_t e)       /* a step through item i's choice
         post(EV_OPTION, (uint32_t)(i - OP_FINE), (uint32_t)v);
     else if (i == OP_MODEL)
         post(EV_OPTION, AT_OPT_MODEL, (uint32_t)v);
+    else if (i == OP_MIDI1_CH || i == OP_EXT_MIDI)
+        post(EV_MIDI_CLEAR, 0, 0);
+    if (i == OP_MIDI2_CH || i == OP_EXT_MIDI)
+        post(EV_MIDI_CLEAR, 1, 0);
 }
 static void opt_close(void)
 {
@@ -4303,6 +4764,15 @@ static void group_open(int g)                  /* its button: there already, the
         set.page = GROUP[g][i];
     else if (ui.cursor >= seq_len())
         ui.cursor = 0;
+    set_dirty = 1;
+    ui.redraw = 1;
+}
+static void home_pages(void)
+{
+    int was_home = (set.page == 0u || set.page == 1u) && !ui.edit && !ui.list && !ui.view;
+    home_screen = was_home ? (uint8_t)((home_screen + 1u) % 3u) : 0u;
+    set.page = home_screen == 1u ? 1u : 0u;
+    ui.view = ui.edit = ui.list = 0;
     set_dirty = 1;
     ui.redraw = 1;
 }
@@ -5000,9 +5470,10 @@ static void knob_set(int k, float x)
     int i;
     x = fm_clampf(x, 0.0f, 1.0f);
     if ((k >= 0 && k < AT_NPARAMS && k != AT_WAVE)) {
-        if (x == set.param[k])
+        if (x == param_get(&set, 0, k))
             return;
-        set.param[k] = x;
+        param_set(&set, 0, k, x);
+        param_set(&set, 1, k, x);
         post(EV_PARAM, (uint32_t)k, (uint32_t)(x * 1000.0f + 0.5f));
     } else if (k >= K_SQ && k < K_SQ + SQ_NKNOBS) {
         float y = k == K_SQ + SQ_GATE && x < 0.05f ? 0.05f : x;
@@ -5157,7 +5628,7 @@ static int live_keys_on(void)                  /* the keys are the take's (not i
 static void live_start(void)
 {
     if (seq_off()) {
-        app_say("SEQUENCER", "OFF");
+        seq_off_say();
         return;
     }
     smk.rec = 0;                               /* (REC went down first: its step recording is not what was asked) */
@@ -6041,13 +6512,21 @@ static void seq_button(uint32_t btn)           /* each frame: SEQ let go: a new 
         return;
     held = (int32_t)(plat_ms() - seq_down) >= 500;   /* (signed: | 1 can be a millisecond ahead) */
     if (btn >> B_SEQ & 1u) {
-        if (held && !seq_used && !seq_said) {
+        if (held && home_visible() && home_screen != 0u && !seq_said) {
+            seq_said = 1;
+            app_say("VOICE", "MUTATE");
+        } else if (held && !seq_used && !seq_said) {
             seq_said = 1;
             app_say("SEQ", "MUTATE");
         }
         return;
     }
     seq_down = 0;
+    if (home_visible() && home_screen != 0u) {
+        if (!seq_used)
+            voice_patch_mutate(home_screen - 1u);
+        return;
+    }
     if (seq_used)
         return;
     if (held)
@@ -6216,6 +6695,12 @@ static void input(void)
 #else
         if (stp_on() && stp.held && stp_button(k))
             continue;
+        if (home_visible() && home_screen != 0u && k == B_SEL) {
+            home_bank ^= 1u;
+            ui.redraw = 1;
+            app_say("VOICE CONTROLS", home_bank ? "PATCH / CHANNEL" : "FILTER / ENVELOPE");
+            continue;
+        }
         if (k == B_SAVE || (k == B_SEL && !ui.list)) {   /* the patterns: to load, to keep */
             int at = ui.list ? ui.list_cur : -1;   /* (from the list: where its cursor is) */
             ui.oct_used = 1;
@@ -6283,7 +6768,7 @@ static void input(void)
             live_start();
 #endif
         else if (k == B_PLAY && seq_off())
-            app_say("SEQUENCER", "OFF");
+            seq_off_say();
         else if (k == B_PLAY)
             post(EV_PLAY, 0, 0);
 #if PLAT_SMK37
@@ -6401,7 +6886,7 @@ static void input(void)
             ui.redraw = 1;
         } else if (k == B_HOME)
 #if !PLAT_SMK37
-            group_open(GRP_HOME);
+            home_pages();
 #else
             home_pages();
         else if (k == B_REC && smk.held) {     /* a pad held + REC: its locks go */
@@ -6493,6 +6978,43 @@ static void input(void)
             preset_step(e);
             continue;
         }
+        if (home_visible() && k >= EN_K1 && k <= EN_K4) {
+            int i = k - EN_K1;
+            if (home_screen == 0u) {
+                if (i == 0)
+                    voice_param_turn(0, AT_CUTOFF, e);
+                else if (i == 1)
+                    voice_param_turn(1, AT_CUTOFF, e);
+                else if (i == 2)
+                    knob_turn(K_TEMPO, e);
+                else
+                    knob_turn(K_FX + FX_DLY_MIX, e);
+            } else if (!home_bank) {
+                static const uint8_t PARAM[4] = {AT_CUTOFF, AT_RESONANCE, AT_ENVMOD, AT_DECAY};
+                voice_param_turn(home_screen - 1u, PARAM[i], e);
+            } else if (i < 3) {
+                static const uint8_t PARAM[3] = {AT_ACCENT, AT_TUNING, AT_WAVE};
+                voice_param_turn(home_screen - 1u, PARAM[i], e);
+            } else {
+                int oi = home_screen == 1u ? OP_MIDI1_CH : OP_MIDI2_CH;
+                uint8_t was = opt.v[oi];
+                opt_change(oi, e);
+                if (opt.v[oi] != was) {
+                    char text[12];
+                    if (opt.v[oi])
+                        int_text(opt.v[oi], text);
+                    else
+                        text_cat(text, "OFF");
+                    if (backup_hold || plat_store_save(OBJ_OPTIONS, &opt, sizeof opt) != 0)
+                        app_warn("OPTIONS", backup_hold ? "BACKUP RUNNING" : "NOT SAVED");
+                    else {
+                        ui.opt_dirty = 0;
+                        app_say(home_screen == 1u ? "MIDI 1 INPUT" : "MIDI 2 INPUT", text);
+                    }
+                }
+            }
+            continue;
+        }
         if (ui.edit && k == EN_K4 && ui.oct_hold) {   /* OCT- held + K4: the pattern's length */
             int32_t v = set.steps + e;
             char t[8];
@@ -6512,11 +7034,15 @@ static void input(void)
             set_dirty = 1;
         } else if (k == EN_ALGO) {             /* ALGO: the wave, wherever you are (the VOICE page's WAVE) */
             char t[24];
-            int before = at_osc_index(set.param[AT_WAVE]);
-            knob_turn(AT_WAVE, e > 0 ? 1 : -1);
+            int v = home_visible() && home_screen ? home_screen - 1u : 0;
+            int before = at_osc_index(param_get(&set, v, AT_WAVE));
+            if (home_visible() && home_screen)
+                voice_param_turn(v, AT_WAVE, e > 0 ? 1 : -1);
+            else
+                knob_turn(AT_WAVE, e > 0 ? 1 : -1);
             t[0] = 0;
-            text_cat(t, AT_OSC_NAME[at_osc_index(set.param[AT_WAVE])]);
-            if (at_osc_index(set.param[AT_WAVE]) == before)   /* at an end of the list: say so */
+            text_cat(t, AT_OSC_NAME[at_osc_index(param_get(&set, v, AT_WAVE))]);
+            if (at_osc_index(param_get(&set, v, AT_WAVE)) == before)   /* at an end of the list: say so */
                 text_cat(t, e > 0 ? ", LAST" : ", FIRST");
             app_say("WAVE", t);
         }
@@ -7206,7 +7732,8 @@ static void dial_label(int32_t cx, int32_t y, const char *s, uint16_t c, const f
 #define PG_BAND_MOVES PG_LFO                   /* from this page on the band moves when stopped too */
 #define BAND_FIX 45u                           /* what the band is drawn from, the slow part (band_fix) */
 #define ANIM_MS 100u                           /* 10 frames a second while it moves */
-static float anim_beats;                       /* the ride so far, in beats */
+static float anim_beats;                       /* quarter-note phase for the ACID2 visualizer */
+static uint32_t visual_hit_ms;
 static float fracf(float v) { return v - (float)(int32_t)v - (v < 0.0f && v != (float)(int32_t)v ? -1.0f : 0.0f); }
 static uint16_t mix565(uint16_t a, uint16_t b, float t)   /* a .. b, t 0..1 */
 {
@@ -7977,6 +8504,79 @@ static uint32_t ring_now(void)
     return (grid_version & 255u) << 24 | (uint32_t)sq.step << 18 | (uint32_t)seq_len() << 11 | (uint32_t)(sq.running != 0) << 10 | (uint32_t)stp.on << 8 | ui.cursor;
 }
 #endif
+static void draw_acid_graphic(float cx, float cy, float scale, float hit)
+{
+    float beat = 0.5f + 0.5f * fm_sin_turns(anim_beats - 0.25f);
+    float resonance = param_get(&set, home_voice(), AT_RESONANCE);
+    float cutoff = param_get(&set, home_voice(), AT_CUTOFF);
+    float radius = scale * (15.0f + 2.0f * beat + 3.0f * resonance + 5.0f * hit);
+    float amp = scale * (1.0f + 2.5f * cutoff + 2.5f * resonance + 2.0f * hit);
+    float cycles = 2.0f + (float)(int32_t)(cutoff * 7.0f + 0.5f);
+    uint16_t ring = hc ? C_WHITE : RGB(0x00, 0xE8, 0xD0);
+    uint16_t wave = hc ? C_WHITE : RGB(0xD8, 0xFF, 0x28);
+    float px = cx + radius + amp * fm_sin_turns(0.25f + anim_beats);
+    float py = cy;
+    int i;
+    rd_ring(cx, cy, radius + scale * 8.0f, scale * 1.5f, ring);
+    for (i = 1; i <= 64; i++) {
+        float turn = (float)i / 64.0f;
+        float r = radius + amp * fm_sin_turns(turn * cycles + anim_beats * 0.25f);
+        float x = cx + r * fm_sin_turns(turn + 0.25f);
+        float y = cy + r * fm_sin_turns(turn);
+        rd_stroke(px, py, x, y, scale * 1.7f, wave);
+        px = x;
+        py = y;
+    }
+    rd_ring(cx, cy, radius, scale * (1.0f + resonance * 1.5f), wave);
+    rd_disc(cx, cy, scale * (1.5f + 2.0f * beat), C_WHITE);
+}
+static void draw_smiley(float cx, float cy, float scale, float hit, uint16_t color, float phase)
+{
+    float beat = 0.5f + 0.5f * fm_sin_turns(anim_beats + phase);
+    float r = scale * (16.0f + 3.0f * hit);
+    float y = cy - scale * (4.0f + 5.0f * beat + 7.0f * hit);
+    float wave = fm_sin_turns(anim_beats * 1.7f + phase);
+    rd_stroke(cx - r * 0.90f, y - r * 0.1f, cx - r * (1.65f + 0.16f * wave), y - r * (0.42f + 0.12f * wave), scale * 2.4f, color);
+    rd_stroke(cx + r * 0.90f, y - r * 0.1f, cx + r * (1.65f - 0.16f * wave), y - r * (0.42f - 0.12f * wave), scale * 2.4f, color);
+    rd_ring(cx, y, r + scale * 2.5f, scale * 1.3f, color);
+    rd_disc(cx, y, r, color);
+    rd_disc(cx - r * 0.34f, y - r * 0.15f, scale * 1.25f, C_BLACK);
+    rd_disc(cx + r * 0.34f, y - r * 0.15f, scale * 1.25f, C_BLACK);
+    rd_stroke(cx - r * 0.30f, y + r * 0.28f, cx, y + r * 0.48f, scale * 1.5f, C_BLACK);
+    rd_stroke(cx, y + r * 0.48f, cx + r * 0.30f, y + r * 0.28f, scale * 1.5f, C_BLACK);
+    rd_stroke(cx - r * 0.30f, y + r * 0.86f, cx - r * 0.48f, y + r * 1.12f, scale * 1.6f, color);
+    rd_stroke(cx + r * 0.30f, y + r * 0.86f, cx + r * 0.48f, y + r * 1.12f, scale * 1.6f, color);
+}
+static void draw_home_band(void)
+{
+    float hit_a = voice.gate ? 1.0f : plat_ms() - visual_hit_ms < 350u ? 0.65f : 0.0f;
+    float hit_b = voice_b.gate ? 1.0f : plat_ms() - visual_hit_ms < 350u ? 0.65f : 0.0f;
+    cv_begin(240, ANIM_H, C_BLACK);
+    if (home_screen == 0u) {
+        draw_smiley(66.0f, 38.0f, 0.76f, hit_a, C_CYAN, 0.0f);
+        draw_smiley(174.0f, 38.0f, 0.76f, hit_b, AK_AMBER, 0.5f);
+        cv_rect(119, 12, 1, 54, C_ROW);
+        cv_text(41, 67, &FONT_T, "MIDI 1", C_CYAN);
+        cv_text(150, 67, &FONT_T, "MIDI 2", AK_AMBER);
+    } else {
+        uint16_t color = home_screen == 1u ? C_CYAN : AK_AMBER;
+        draw_smiley(120.0f, 40.0f, 1.08f, home_voice() ? hit_b : hit_a, color, home_voice() ? 0.5f : 0.0f);
+        cv_text(4, 4, &FONT_T, home_screen == 1u ? "VOICE A" : "VOICE B", color);
+    }
+    cv_blit(0, ANIM_Y);
+}
+static void draw_acid_band(void)
+{
+    uint32_t age = plat_ms() - visual_hit_ms;
+    float hit = age < 450u ? 1.0f - (float)age / 450.0f : 0.0f;
+    if (home_visible()) {
+        draw_home_band();
+        return;
+    }
+    cv_begin(240, ANIM_H, C_BLACK);
+    draw_acid_graphic(120.0f, 40.0f, 1.0f, hit);
+    cv_blit(0, ANIM_Y);
+}
 static void draw_band(void)
 {
 #if !PLAT_SMK37
@@ -7994,7 +8594,7 @@ static void draw_band(void)
         draw_lfo();
         return;
     }
-    draw_ride_at(ANIM_Y, 112.0f, 1);
+    draw_acid_band();
 }
 /* the band on a computer (SysEx 44 to 46, tools/banda): of a mirrored screen (fm1-base's device/mirror.c) this band is
  * nearly all the bytes, more than USB carries at its pace, and the dials wait behind it. A viewer that has this drawing
@@ -8022,10 +8622,7 @@ static void draw_ride(void)
     draw_band();
 }
 
-/* the intro, after the splash: the rider comes in from the left while the four biomes rush past, slowing to a stop
- * in the mountains (a whole round: the ride then starts where it ends), and the name appears. Any key skips it */
-#define INTRO_RIDE_MS 2600u                    /* the biomes rush past, slowing to a stop */
-#define INTRO_SHRINK_AT 3000u                  /* then sky and ground draw back into the band */
+/* The AcidTWO title animation settles into the live filter-and-tempo visualizer. */
 #define INTRO_END_MS 3500u
 static uint32_t intro_t0;
 static uint8_t intro_on;
@@ -8036,56 +8633,23 @@ static uint8_t intro_on;
 #endif
 static void draw_header(void);
 static void draw_lower(void);
-static float ease3(float p) { float q = 1.0f - clamp01(p); return 1.0f - q * q * q; }
-/* the intro, over the whole screen: the band where the ride stays after (ANIM_Y), the sky going on above it and a
- * foreground below the road (its biome's ground, faster than the road), the name on it. At the end sky and ground
- * draw back into the band and the screen is the ride's; any key skips it */
 static void draw_intro(uint32_t ms)
 {
-    /* the foreground's ground in each biome */
-    static const uint16_t GROUND[NBIOMES] = {RGB(0x2E, 0xB0, 0x4E), RGB(0xEC, 0xF2, 0xFA), RGB(0xEC, 0xF2, 0xFA), RGB(0x6A, 0x5A, 0x2E),
-                                             RGB(0x6C, 0xB0, 0x40), RGB(0xC8, 0xA8, 0x6C), RGB(0xE8, 0xB8, 0x72), RGB(0xD8, 0xA8, 0x48),
-                                             RGB(0x2A, 0x84, 0x36), RGB(0x4A, 0xA0, 0x40), RGB(0xF0, 0xDC, 0xA0), RGB(0x3A, 0x3C, 0x48)};
-    const int32_t TOP = ANIM_Y, BOT = 240 - (ANIM_Y + ANIM_H);
-    float e = ease3((float)ms / (float)INTRO_RIDE_MS), eb = ease3((float)ms / (float)(INTRO_RIDE_MS * 7u / 10u)),
-          c = ease3(((float)ms - (float)INTRO_SHRINK_AT) / (float)(INTRO_END_MS - INTRO_SHRINK_AT)),
-          k = clamp01(((float)ms - 1300.0f) / 700.0f) * (1.0f - clamp01(((float)ms - (float)INTRO_SHRINK_AT) / 150.0f)),
-          sg = e * BIOME_ROUND * 32.0f * 1.5f;   /* the foreground's scroll */
-    int32_t x, y, top_h = (int32_t)((float)TOP * (1.0f - c) + 0.5f), bot_h = (int32_t)((float)BOT * (1.0f - c) + 0.5f), w;
-    anim_beats = e * BIOME_ROUND;              /* one round of the biomes, ending where the ride starts */
-    draw_ride_at(ANIM_Y, -30.0f + 142.0f * eb, 0);
-    cv_begin(240, (uint32_t)TOP, C_BLACK);     /* the sky above, drawing back down into the band, the header under it */
-    if (ms >= INTRO_SHRINK_AT)
-        draw_header();
-    for (x = 0; x < 240; x++)
-        cv_rect(x, TOP - top_h, 1, top_h, mix565(ride_sl, ride_sr, ((float)x - 95.0f) / 50.0f));
+    float hit = 0.45f + 0.35f * (0.5f + 0.5f * fm_sin_turns((float)ms / 2200.0f));
+    int32_t w;
+    anim_beats = (float)ms / 1800.0f;
+    cv_begin(240, 144, C_BLACK);
+    draw_smiley(120.0f, 61.0f, 1.25f, hit, hc ? C_WHITE : C_CYAN, 0.0f);
+    w = text_w(&FONT_L, APP_NAME);
+    cv_text((240 - w) / 2, 105, &FONT_L, APP_NAME, C_WHITE);
     cv_blit(0, 0);
-    cv_begin(240, (uint32_t)BOT, C_BLACK);     /* the ground below, drawing back up under the road: the dials under it */
-    if (ms >= INTRO_SHRINK_AT)
-        draw_lower();
-    for (x = 0; x < 240; x++) {
-        float u = (float)x + sg;
-        int32_t ux = (int32_t)u;
-        uint16_t g = TC(GROUND[biome_at(u, BIOME_LEN * 7.5f)], C_BLACK);
-        cv_rect(x, 0, 1, bot_h, g);
-        if (hc) {                              /* (CONTRAST: dashes going by, clear of the name) */
-            uint32_t h = rd_hash(ux / 10);
-            if ((h & 3u) == 0u && ux % 10 < 7 && (y = (h & 8u ? 6 : 96) + (int32_t)(h >> 4 & 15u)) < bot_h)
-                cv_rect(x, y, 1, 2, HC_LINE);
-        } else if ((rd_hash(ux / 2) & 7u) == 0u)       /* tufts and stones going by */
-            for (y = 4 + (int32_t)(rd_hash(ux) & 7u); y < bot_h; y += 11)
-                cv_rect(x, y, 1, 2, mix565(g, RGB(0x10, 0x10, 0x14), 0.25f));
-    }
-    if (k > 0.0f) {                            /* the name, a shadow under it to read on any ground */
-        uint16_t gc = TC(GROUND[biome_at(120.0f + sg, BIOME_LEN * 7.5f)], C_BLACK);   /* (faded in from the ground under it) */
-        w = text_w(&FONT_L, APP_NAME);
-        cv_text((240 - w) / 2 + 2, 30, &FONT_L, APP_NAME, mix565(gc, RGB(0x10, 0x10, 0x14), k));
-        cv_text((240 - w) / 2, 28, &FONT_L, APP_NAME, mix565(gc, C_WHITE, k));
-        w = text_w(&FONT_B, "ANIMATEK");
-        cv_text((240 - w) / 2 + 1, 71, &FONT_B, "ANIMATEK", mix565(gc, RGB(0x10, 0x10, 0x14), k));
-        cv_text((240 - w) / 2, 70, &FONT_B, "ANIMATEK", mix565(gc, C_LOGO, k));
-    }
-    cv_blit(0, ANIM_Y + ANIM_H);
+    cv_begin(240, 96, C_BLACK);
+    w = text_w(&FONT_B, "TWO VOICES / ONE ACID");
+    cv_text((240 - w) / 2, 17, &FONT_B, "TWO VOICES / ONE ACID", C_LOGO);
+    w = text_w(&FONT_XS, "DUAL MIDI / ACID SEQUENCER");
+    cv_text((240 - w) / 2, 43, &FONT_XS, "DUAL MIDI / ACID SEQUENCER", C_GRAY);
+    rd_ring(120.0f, 75.0f, 12.0f + hit * 3.0f, 1.5f, hc ? C_WHITE : C_LOGO);
+    cv_blit(0, 144);
 }
 
 /* the header, into the canvas begun (240 x 32): the name or what is going on, the battery */
@@ -8099,6 +8663,10 @@ static const char *place_name(void)
                                              "LFO 1", "LFO 2", "TURING", "EUCLID"
 #endif
     };
+#if !PLAT_SMK37
+    if (home_visible())
+        return home_screen == 1u ? "MIDI 1" : home_screen == 2u ? "MIDI 2" : "OVERVIEW";
+#endif
     return ui.opts ? "OPTIONS" : ui.save ? "SAVE" : ui.list ? "PRESETS" : EDITING ? EDIT_NAME : ui.view == VIEW_EUCLID ? "EUCLID"
          : ui.view == VIEW_PATT ? "PATTERNS" : ui.view == VIEW_TURING ? "TURING"
 #if !PLAT_SMK37
@@ -8213,10 +8781,71 @@ static void dial_value(int32_t cx, char *t, uint16_t c)   /* all the values the 
         t[6] = 'V', t[7] = 0;
     dial_label(cx, 76, t, c, &FONT_B, 58);
 }
+static void draw_home_lower(void)
+{
+    static const char *const OVERVIEW[4] = {"MIDI 1 CUT", "MIDI 2 CUT", "TEMPO", "DELAY MIX"};
+    static const char *const FILTER[4] = {"CUTOFF", "RESONANCE", "ENV MOD", "DECAY"};
+    static const char *const PATCH[4] = {"ACCENT", "TUNE", "WAVE", "MIDI CH"};
+    static const uint8_t FILTER_PARAM[4] = {AT_CUTOFF, AT_RESONANCE, AT_ENVMOD, AT_DECAY};
+    static const uint8_t PATCH_PARAM[3] = {AT_ACCENT, AT_TUNING, AT_WAVE};
+    char t[24];
+    int i;
+    for (i = 0; i < 4; i++) {
+        float x;
+        int32_t cx = i * 60 + 30;
+        if (home_screen == 0u) {
+            if (i < 2) {
+                int v = i;
+                x = param_get(&set, v, AT_CUTOFF);
+                knob_text_of(AT_CUTOFF, x, t);
+            } else if (i == 2) {
+                x = (float)(set.tempo - 30) / 270.0f;
+                knob_text_of(K_TEMPO, x, t);
+            } else {
+                x = set.fx[FX_DLY_MIX];
+                pct_text(x, t);
+            }
+            dial_label(cx, 4, OVERVIEW[i], C_GRAY, hc ? &FONT_B : &FONT_XS, 58);
+        } else if (!home_bank) {
+            int p = FILTER_PARAM[i];
+            x = param_get(&set, home_screen - 1u, p);
+            knob_text_of(p, x, t);
+            dial_label(cx, 4, FILTER[i], C_GRAY, hc ? &FONT_B : &FONT_XS, 58);
+        } else if (i < 3) {
+            int p = PATCH_PARAM[i];
+            x = param_get(&set, home_screen - 1u, p);
+            knob_text_of(p, x, t);
+            dial_label(cx, 4, PATCH[i], C_GRAY, hc ? &FONT_B : &FONT_XS, 58);
+        } else {
+            int ch = opt.v[home_screen == 1u ? OP_MIDI1_CH : OP_MIDI2_CH];
+            x = (float)ch / 16.0f;
+            if (ch)
+                int_text(ch, t);
+            else
+                text_cat(t, "OFF");
+            dial_label(cx, 4, PATCH[i], C_GRAY, hc ? &FONT_B : &FONT_XS, 58);
+        }
+        draw_dial((float)cx, 46.0f, 24.0f, x, home_screen == 2u ? AK_AMBER : C_LOGO);
+        dial_value(cx, t, C_HI);
+    }
+    if (home_screen == 0u) {
+        const char *name_a = voice_sound_name(0), *name_b = voice_sound_name(1);
+        cv_text(60 - text_w(&FONT_T, name_a) / 2, 88, &FONT_T, name_a, C_CYAN);
+        cv_text(180 - text_w(&FONT_T, name_b) / 2, 88, &FONT_T, name_b, AK_AMBER);
+    } else {
+        const char *bank = home_bank ? "PATCH/CH  PRESETS: SOUND" : "FILTER / ENVELOPE";
+        cv_text(120 - text_w(&FONT_T, bank) / 2, 103, &FONT_T, bank, C_GRAY);
+    }
+    draw_nav(104);
+}
 static void draw_lower(void)
 {
     char t[24];
     int i, big = hc;                           /* CONTRAST: the names larger, if the four fit (all the same size) */
+    if (home_visible()) {
+        draw_home_lower();
+        return;
+    }
     for (i = 0; i < 4 && big; i++)
         big = PAGE_KNOB[LOWER_PAGE][i] == K_NONE || text_w(&FONT_B, PAGE_NAME[LOWER_PAGE][i]) <= 58;
     for (i = 0; i < 4; i++) {                  /* K1 .. K4 in a row, as the knobs under the screen */
@@ -9271,9 +9900,10 @@ void app_speak_dump(void)
             int k = PAGE_KNOB[set.page][j];
             for (v = 0; v <= 20; v++) {
                 float x = (float)v / 20.0f;
-                if (k >= 0 && k < AT_NPARAMS)
-                    set.param[k] = x;
-                else if (k == K_CUT)
+                if (k >= 0 && k < AT_NPARAMS) {
+                    param_set(&set, 0, k, x);
+                    param_set(&set, 1, k, x);
+                } else if (k == K_CUT)
                     set.locked = (uint8_t)((set.locked & ~SET_CUT) | (uint32_t)(v % FX_LOWCUTS) << 3);
                 else if (k >= K_TUR && k < K_TUR + TUR_N)
                     tur_put(k - K_TUR, k == K_TUR + TUR_NOTES ? 1 + v % TUR_ALL : v * 5);
@@ -9557,9 +10187,9 @@ static int32_t px_q(float x) { return (int32_t)(fm_clampf(x, 0.0f, 1.0f) * 16383
 static int32_t px_get(int k)
 {
     if (k == AT_WAVE)
-        return at_osc_index(set.param[AT_WAVE]);
+        return at_osc_index(param_get(&set, 0, AT_WAVE));
     if (k >= 0 && k < AT_NPARAMS)
-        return px_q(set.param[k]);
+        return px_q(param_get(&set, 0, k));
     if (k >= K_SQ && k < K_SQ + SQ_NKNOBS)
         return px_q(set.seqk[k - K_SQ]);
     if (k == K_STEPS)
@@ -9594,9 +10224,10 @@ static void px_set(int k, int32_t v)
     v = v < lo ? lo : v > hi ? hi : v;
     if (k >= 0 && k < AT_NPARAMS) {
         float x = k == AT_WAVE ? (float)v / (float)(AT_NOSC - 1) : (float)v / 16383.0f;
-        if (x == set.param[k])
+        if (x == param_get(&set, 0, k))
             return;
-        set.param[k] = x;
+        param_set(&set, 0, k, x);
+        param_set(&set, 1, k, x);
         post(EV_PARAM, (uint32_t)k, (uint32_t)(x * 1000.0f + 0.5f));
     } else if (k == K_CUT) {
         set.locked = (uint8_t)((set.locked & ~SET_CUT) | (uint32_t)v << 3);
@@ -10429,16 +11060,22 @@ void app_ui_init(void)
     intro_on = 1;
     intro_t0 = plat_ms();
     ui.redraw = 1;
+    if (factory_sound_update_failed)
+        app_warn("PRESET UPDATE", "SAVE FAILED");
 }
 
 void app_frame(void)
 {
     static int32_t last_note = -2;
     static uint8_t last_acc, last_slide, last_step = 255, last_run;
-    static uint32_t last_seed, last_count, last_grid;
+    static uint32_t last_seed, last_count, last_grid, last_hits;
     static int last_batt = -2;
     uint32_t now = plat_ms();
     input();
+    if (ui_hits != last_hits) {
+        last_hits = ui_hits;
+        visual_hit_ms = now;
+    }
     speak();
     ann_tick(now);
     px_tick(now);
@@ -10542,28 +11179,20 @@ void app_frame(void)
         ui.msg_until = 0;
         ui.redraw = 1;
     }
-    {                                          /* the ride moves at the tempo while the sequencer runs */
+    {                                          /* the ACID2 graphic pulses at tempo and reacts to notes */
         static uint32_t last_anim;
         uint32_t dt = now - last_anim;
-        if ((set.page >= PG_LFO || band_steps()) && dt >= 60u) { /* the LFOs: they go on when stopped too */
+        if (dt >= 60u) {
             last_anim = now;
-            if (sq.running && dt < 500u) {
-                anim_beats += (float)dt * 0.001f / (4.0f * sq.t16);
+            if (dt < 500u) {
+                float t16 = sq.running ? sq.t16 : free_t16();
+                if (t16 > 0.0f)
+                    anim_beats += (float)dt * 0.001f / (4.0f * t16);
                 if (anim_beats > RIDE_CYCLE)
                     anim_beats -= RIDE_CYCLE;
             }
             if (!ui.redraw && !ui.opts && !ui.save && !ui.list && !ui.edit && !ui.view)
                 draw_ride();
-        } else
-        if (dt >= ANIM_MS) {
-            last_anim = now;
-            if (sq.running && dt < 500u) {
-                anim_beats += (float)dt * 0.001f / (4.0f * sq.t16);
-                if (anim_beats > RIDE_CYCLE)   /* (keeps the floats fine: the biomes have come round) */
-                    anim_beats -= RIDE_CYCLE;
-                if (!ui.redraw && !ui.opts && !ui.save && !ui.list && !ui.edit && !ui.view)
-                    draw_ride();
-            }
         }
 #if FM1B_MIRROR
         band_tick(now, now - last_anim);
@@ -10622,6 +11251,22 @@ int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "note"))
         *got = ui_note;
+    else if (!strcmp(what, "midi1note"))
+        *got = midi_nheld[0] ? midi_held[0][midi_nheld[0] - 1u] : -1;
+    else if (!strcmp(what, "midi2note"))
+        *got = midi_nheld[1] ? midi_held[1][midi_nheld[1] - 1u] : -1;
+    else if (!strcmp(what, "midi1accent"))
+        *got = midi_nheld[0] ? midi_accent[0][midi_nheld[0] - 1u] : 0;
+    else if (!strcmp(what, "midi2accent"))
+        *got = midi_nheld[1] ? midi_accent[1][midi_nheld[1] - 1u] : 0;
+    else if (!strcmp(what, "midi1gate"))
+        *got = voice.gate;
+    else if (!strcmp(what, "midi2gate"))
+        *got = voice_b.gate;
+    else if (!strcmp(what, "midi1freq"))
+        *got = (int)(voice.osc_freq + 0.5f);
+    else if (!strcmp(what, "midi2freq"))
+        *got = (int)(voice_b.osc_freq + 0.5f);
     else if (!strcmp(what, "tempo"))
         *got = set.tempo;
     else if (!strcmp(what, "notedecay"))       /* ms: the time constant the note that sounds started with */
@@ -10637,19 +11282,35 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "slide"))
         *got = ui_slide;
     else if (!strcmp(what, "wave"))           /* the WAVE list's entry, 0 (SAW) .. AT_NOSC - 1 (SQUARE) */
-        *got = at_osc_index(set.param[AT_WAVE]);
+        *got = at_osc_index(param_get(&set, 0, AT_WAVE));
     else if (!strcmp(what, "cutoff"))
-        *got = (int)(set.param[AT_CUTOFF] * 100.0f + 0.5f);
+        *got = (int)(param_get(&set, 0, AT_CUTOFF) * 100.0f + 0.5f);
+    else if (!strcmp(what, "patch1cutoff"))
+        *got = (int)(param_get(&set, 0, AT_CUTOFF) * 100.0f + 0.5f);
+    else if (!strcmp(what, "patch2cutoff"))
+        *got = (int)(param_get(&set, 1, AT_CUTOFF) * 100.0f + 0.5f);
+    else if (!strcmp(what, "patch1wave"))
+        *got = at_osc_index(param_get(&set, 0, AT_WAVE));
+    else if (!strcmp(what, "patch2wave"))
+        *got = at_osc_index(param_get(&set, 1, AT_WAVE));
+    else if (!strcmp(what, "patch1mutates"))
+        *got = voice_mutations[0];
+    else if (!strcmp(what, "patch2mutates"))
+        *got = voice_mutations[1];
+    else if (!strcmp(what, "midi1channel"))
+        *got = opt.v[OP_MIDI1_CH];
+    else if (!strcmp(what, "midi2channel"))
+        *got = opt.v[OP_MIDI2_CH];
     else if (!strcmp(what, "watching"))       /* the web editor's WATCH: on while it keeps asking */
         *got = px.on;
     else if (!strcmp(what, "knobcc"))         /* the knob CCs sent (K1..K4 as CC 74..77) */
         *got = (int)knob_cc_count;
     else if (!strcmp(what, "reso"))
-        *got = (int)(set.param[AT_RESONANCE] * 100.0f + 0.5f);
+        *got = (int)(param_get(&set, 0, AT_RESONANCE) * 100.0f + 0.5f);
     else if (!strcmp(what, "decay"))
-        *got = (int)(set.param[AT_DECAY] * 100.0f + 0.5f);
+        *got = (int)(param_get(&set, 0, AT_DECAY) * 100.0f + 0.5f);
     else if (!strcmp(what, "accentk"))         /* the ACCENT knob (accent: the note playing) */
-        *got = (int)(set.param[AT_ACCENT] * 100.0f + 0.5f);
+        *got = (int)(param_get(&set, 0, AT_ACCENT) * 100.0f + 0.5f);
     else if (!strcmp(what, "density"))
         *got = (int)(set.seqk[SQ_DENSITY] * 100.0f + 0.5f);
     else if (!strcmp(what, "slides"))
@@ -10665,7 +11326,7 @@ int app_expect(const char *what, int *got)
         *got = (int)smk.pad_rgb[atoi(what + 6) & 15];
 #endif
     else if (!strcmp(what, "envmod"))
-        *got = (int)(set.param[AT_ENVMOD] * 100.0f + 0.5f);
+        *got = (int)(param_get(&set, 0, AT_ENVMOD) * 100.0f + 0.5f);
     else if (!strcmp(what, "running"))
         *got = sq.running;
 #if PLAT_SMK37
@@ -10742,7 +11403,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "viewbase"))
         *got = view_base();
     else if (!strcmp(what, "cutmoved"))
-        *got = set.param[AT_CUTOFF] > 0.01f;
+        *got = param_get(&set, 0, AT_CUTOFF) > 0.01f;
     else if (!strcmp(what, "chordkind"))       /* the last CHORD's: 1 EUCLID, 0 ACID */
         *got = ui_event_ok == 2u;
 #endif

@@ -1,9 +1,9 @@
-# ATEK303's build settings (fm1-base's tools/build.py: ./build.sh)
-name = "ATEK303"               # the build's files: atek303.fwsc
+# AcidTWO build settings (fm1-base's tools/build.py: ./build.sh)
+name = "AcidTWO"                 # the build's files: AcidTWO.fwsc
 id_prefix = "FM-1_330"         # package identity: dev FM-1_33000. No FM-1_303: es el de Smiley Face (las
                                # herramientas de M-VAVE leen solo los tres primeros dígitos)
 usb_manufacturer = "Animatek"
-usb_product = "ATEK303 FM-1"
+usb_product = "AcidTWO FM-1"
 ble = false                    # sin radio de momento
 app_smk_8enc = true           # en el SMK-37: K1..K8 son los mandos del 303 (en el FM-1 no cambia nada)
 emu = ["midi"]                 # la versión del navegador con el MIDI del FM-1 y el SysEx de la app: el editor web
@@ -16,13 +16,13 @@ words = "words.tsv"
 include = ["dsp"]
 o2 = ["dsp/atek_voice.c", "dsp/acid_pattern.c", "dsp/fx.c", "dsp/room.c"]   # el motor, el generador y los efectos, a -O2
 # el sitio
-title = "ATEK303"              # el nombre que ve la gente (si no, firmware.json saldría como «Animatek»)
-tagline = "The ATEK303 acid voice on the M-VAVE FM-1"
+title = "AcidTWO"
+tagline = "Dual-voice acid synth for the M-VAVE FM-1"
 repo = "https://github.com/animatek/FM1-Animatek"
 install = "https://thefirmwarehub.com/"
 screenshot = "art/screen.png"
 licence = "GPL-3.0-or-later"
 credits = "Built on fm1-base (Charles Vestal) and felucca-bsp (Hügelton Instruments). The voice is ATEK303 by Animatek, on Open303 by Robin Schmidt. The room reverb, the crusher and the phaser are after Fune by Leo Kuroshita (Hügelton Instruments)."
 author = "Animatek"
-description = "ATEK303 turns the M-VAVE FM-1 into an acid machine: the ATEK303 engine from VCV Rack (Open303 with a diode ladder and a modelled oscillator) and its acid pattern generator. Press PLAY and a line plays; generate, mutate and undo patterns, edit steps in a piano roll, add drive, chorus, phaser, synced delay and reverb. 14 oscillators on WAVE (saw, square and layered combinations), 64 steps, 15 factory presets and 34 acid classics in two banks of 64, pattern chains, OPTIONS (colour, MIDI, fine tuning), MIDI in, out and clock."
+description = "AcidTWO turns the M-VAVE FM-1 into a dual-voice acid machine: two independently MIDI-channelled ATEK303 engines with per-voice patches, hard-panned left and right, plus shared effects. Includes voice screens and patch mutation, an overview with animated AcidTWO character, internal pattern generation and mutation, synced effects, and 64-step patterns."
 tags = ["synth", "sequencer"]
