@@ -6,14 +6,17 @@ wait 60
 tap EDIT
 wait 60
 expect page 12
+expect tunegens 1
 shot fm1_euclid0.png
 turn K1 -30
 wait 60
 expect hits 0
+expect tunegens 2
 turn K1 5
 wait 60
 expect hits 5
 expect even 1
+expect tunegens 2
 shot fm1_euclid.png
 turn K3 2
 wait 60
@@ -24,15 +27,18 @@ wait 60
 expect steps 13
 expect hits 5
 expect even 1
+expect tunegens 2
 # K4: ACCENTS, en el mismo ritmo
 turn K4 -100
 wait 60
 expect accents 0
 expect even 1
+expect tunegens 3
 turn K4 100
 wait 60
 expect accents 100
 expect even 1
+expect tunegens 4
 tap PLAY
 wait 900
 shot fm1_euclid_play.png
@@ -45,6 +51,7 @@ expect even 1
 expect mark 1
 turn K1 1
 wait 1200
+expect tunegens 5
 press OCT-
 wait 40
 tap REC

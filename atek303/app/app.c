@@ -1256,14 +1256,29 @@ static void seq_from_grid(const acid_grid_t *g)
 /* the seed's tune: a note for every step, with its accent and slide. gate: the steps the generator itself plays (tie as
  * it holds them); the others' notes come from the same seed at full density */
 static acid_grid_t tune;
+/* HITS, STEPS and rotation only change gates, so their edits can reuse this generated tune. */
+static acid_params_t tune_params;
+static uint32_t tune_seed;
+static uint8_t tune_version;
+static int8_t tune_gen_scale;
+static uint8_t tune_valid;
+#ifdef PLAT_HOST
+static uint32_t tune_builds;
+#endif
 static void tune_make(void)
 {
     static acid_pattern_t t;
     static acid_grid_t full;
-    acid_params_t p = gen_params();
+    acid_params_t p = gen_params(), key;
     int st, crom = set.scale == ACID_CROM && gen_scale >= 0;
     if (crom)
         p.scale = gen_scale;
+    key = p;
+    if (tune_valid && tune_seed == set.pattern.seed && tune_version == set.pattern.algorithm_version
+        && tune_gen_scale == gen_scale && tune_params.steps == p.steps && tune_params.scale == p.scale
+        && tune_params.density == p.density && tune_params.accent == p.accent && tune_params.slide == p.slide
+        && tune_params.range == p.range && tune_params.tie == p.tie)
+        return;
     gen_line(&t, &p, set.pattern.seed, set.pattern.algorithm_version);
     acid_render(&t, &tune);
     p.density = 1.0f;
@@ -1283,6 +1298,14 @@ static void tune_make(void)
             tune.oct[st] = (int8_t)((semi - pc) / 12);
         }
     }
+    tune_params = key;
+    tune_seed = set.pattern.seed;
+    tune_version = set.pattern.algorithm_version;
+    tune_gen_scale = gen_scale;
+    tune_valid = 1;
+#ifdef PLAT_HOST
+    tune_builds++;
+#endif
 }
 /* DENSITY never writes over a note: from was to now (per mille), the steps the seed has only over now go, and wait on their
  * rest with their note, accent, slide and tie (their locks stay); back up, they return as they went, and those that were
@@ -3590,6 +3613,7 @@ void app_init(void)
     sq.clk_len = sq.len;
     name_rng ^= set.pattern.seed;
     seed_entropy = set.pattern.seed;
+    tune_make();
 }
 
 /* --------------------------------------------------------------------- UI --- */
@@ -11355,6 +11379,8 @@ int app_expect(const char *what, int *got)
         *got = sq.step;
     else if (!strcmp(what, "seed"))
         *got = (int)(set.pattern.seed & 0x7FFFFFFFu);
+    else if (!strcmp(what, "tunegens"))
+        *got = (int)tune_builds;
     else if (!strcmp(what, "mutations"))
         *got = (int)set.mutation_counter;
     else if (!strcmp(what, "root"))
