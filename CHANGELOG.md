@@ -2,7 +2,7 @@
 
 ## 2027-01-01
 
-- **AcidTWO 1.0.3: presets de fábrica reorganizados y ampliados**. Los cuatro sonidos añadidos antes pasan a las ranuras 25–28; se incorporan cinco sonidos nuevos en 29–33, preservando los patrones guardados al actualizar. Verificación: compilación host y pruebas `acidt_voices`, `acidt_voice_presets`, `presets` y `steps64`.
+- **AcidTWO 1.0.3 publicada** (commit `1b3ecf9`): release `v1.0.3` con `acidtwo-1.0.3.fwsc` (FM-1_330010003; SHA-256 `a839947c499e7a56849109ae67e926b2b13746842996ec4f597cd211aa5f1036`) y sitio Pages con emulador, instalador y manual. Verificados en HTTP 200, compilación host, cuatro pruebas de presets/voz/secuenciador y prueba rápida del instalador.
 
 ## 2026-12-29
 
