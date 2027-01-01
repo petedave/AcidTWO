@@ -35,18 +35,22 @@ Try the [browser emulator](https://petedave.github.io/AcidTWO/emu/), install fro
 - Presets store separate patches for both voices without increasing the fixed-size preset record.
   Existing ACID2 presets are migrated in memory on first edit.
 - The new factory patches include **LASER ACID**, **SUBTERRANEAN**, **ACID BLOOM**,
-  **NIGHT DRIVER**, **ACID WRAITH**, **CHROME FANG**, **VIOLET FOG**, and **SUB ZERO**; each has
-  contrasting Voice A/Voice B timbres.
+  **NIGHT DRIVER**, **ACID WRAITH**, **CHROME FANG**, **VIOLET FOG**, and **SUB ZERO**, plus
+  **NEON TANGLE**, **GOBLIN JUICE**, **BUBBLE FREAK**, **MELT THE MOON**, and **ACID KRAKEN**.
+  The four established update sounds are placed in slots 25-28, followed by the five new sounds in
+  slots 29-33; factory patterns never replace saved user patterns.
 - Build with `./build.sh`; the package is named `AcidTWO.fwsc`. On macOS, follow `base/README.md`
   to use the Linux toolchain in Docker.
 
 ## ATEK303 baseline (version 1.7.3, 2026-12-29)
 
-AcidTWO 1.0.2 enables fm1-base's audio-ahead rendering mode. It gives brief render spikes an extra
-256-frame block of headroom at the cost of 5.8 ms of audio latency; hardware testing is still needed
-to confirm whether this reduces the reported clicks. AcidTWO's first public firmware package was
-version 1.0.0. The ATEK303 baseline this fork started from was version 1.7.3, released for the FM-1
-and SMK-37 PRO with a separate package for each.
+AcidTWO 1.0.3 moves the four established update sounds next to the original factory bank and adds
+five new factory presets without overwriting user patterns. Version 1.0.2 enables fm1-base's
+audio-ahead rendering mode, giving brief render spikes an extra 256-frame block of headroom at the
+cost of 5.8 ms of audio latency; hardware testing is still needed to confirm whether this reduces
+the reported clicks. AcidTWO's first public firmware package was version 1.0.0. The ATEK303
+baseline this fork started from was version 1.7.3, released for the FM-1 and SMK-37 PRO with a
+separate package for each.
 That baseline added SEQUENCER ON/OFF and passed the computer's clock through the SMK-37 MIDI OUT;
 1.7.2 added
 CONTRAST with any color and SCENE; 1.7.1 added the full screen reader on the SMK-37. Javier tested

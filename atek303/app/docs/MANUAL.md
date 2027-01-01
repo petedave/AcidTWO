@@ -246,10 +246,14 @@ settings. They do not store device-wide OPTIONS or temporary step locks.
 - **ENV** twice in the pattern list deletes the selected pattern; the first press warns.
 - **OCT- + REC** undoes sequence edits; it does not restore a saved preset that has been overwritten.
 
-Factory patches are installed only where the corresponding factory slots are available. The added
-named sounds include LASER ACID, SUBTERRANEAN, ACID BLOOM, NIGHT DRIVER, ACID WRAITH, CHROME FANG,
-VIOLET FOG, and SUB ZERO. The four added sounds in slots 29-32 are ACID WRAITH, CHROME FANG,
-VIOLET FOG, and SUB ZERO. Existing saved patterns are not overwritten.
+Factory patches are installed only in empty slots; saved patterns are never overwritten. After the
+original ATEK303 factory bank (slots 1-24), the preferred AcidTWO layout is ACID WRAITH, CHROME
+FANG, VIOLET FOG, and SUB ZERO in slots 25-28; the five new sounds in slots 29-33; and LASER ACID,
+SUBTERRANEAN, ACID BLOOM, and NIGHT DRIVER in slots 34-37. During an upgrade, existing factory
+patches move to this layout only when their destination slots are empty. If a slot is occupied, the
+pattern is preserved and any missing factory sound is placed in the next available slot.
+
+The five new sounds are NEON TANGLE, GOBLIN JUICE, BUBBLE FREAK, MELT THE MOON, and ACID KRAKEN.
 
 **OPTIONS > PATTERN LOADS** selects whether loading a pattern loads **ALL** settings (the default)
 or **SEQ ONLY**. SEQ ONLY leaves the current sounds and effects in place.
@@ -282,6 +286,12 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000` in Chrome or Edge. After rebuilding, force-refresh with
 **Command-Shift-R** so the browser loads the new app.
+
+## Version 1.0.3 factory presets
+
+Version 1.0.3 places the four previously added sounds immediately after the original factory bank
+and adds five new presets. The upgrade preserves saved patterns and only relocates a matching
+factory preset into an empty destination slot.
 
 ## Version 1.0.2 and audio latency
 

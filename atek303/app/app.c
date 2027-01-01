@@ -364,7 +364,8 @@ static int8_t cur_preset = -1;                 /* the one loaded (or saved) last
 #define OPT9_MAGIC 0x4F505439u                 /* "OPT9": SEQUENCER, before ACID2's MIDI options */
 #undef OPT_MAGIC
 #define OPT10_MAGIC 0x4F503130u                /* "OP10": ACID2's MIDI channels and external mode */
-#define OPT_MAGIC 0x4F503131u                  /* "OP11": new factory voice presets have been offered */
+#define OPT11_MAGIC 0x4F503131u                /* "OP11": new factory voice presets have been offered */
+#define OPT_MAGIC 0x4F503132u                  /* "OP12": factory presets moved next to the original bank */
 #define OPT3_MAGIC 0x4F505433u                 /* "OPT3": KNOB CC OUT added, before CUTOFF MIN */
 #define OPT2_MAGIC 0x4F505432u                 /* "OPT2": CLK OFFSET added, before KNOB CC OUT */
 enum { OP_COLOR,
@@ -391,6 +392,7 @@ typedef struct {
 } options_t;
 static options_t opt;
 static uint8_t factory_sound_upgrade, factory_sound_update_failed;
+static uint32_t factory_sound_upgrade_from;
 static void options_defaults(void)
 {
     int i;
@@ -527,7 +529,8 @@ static void options_load(void)
 {
     int i, n = plat_store_load(OBJ_OPTIONS, &opt, sizeof opt),
         ok = opt.magic == OPT_MAGIC ? n == (int)sizeof opt : n > 0 && opt.magic != OPT8_MAGIC && options_old(n);
-    if (n == (int)sizeof opt && opt.magic == OPT10_MAGIC) {
+    if (n == (int)sizeof opt && (opt.magic == OPT10_MAGIC || opt.magic == OPT11_MAGIC)) {
+        factory_sound_upgrade_from = opt.magic;
         opt.magic = OPT_MAGIC;
         factory_sound_upgrade = 1;
         ok = 1;
@@ -3312,6 +3315,16 @@ static const factory_t FACTORY[] = {
      {0, .42f, .54f, .58f, 1, .20f, .62f, .40f, 6, .62f, .38f, .34f, .84f, .48f, .36f, .28f}},
     {"SUB ZERO", {.5f, .12f, .88f, .48f, .62f, .68f, 0}, {.80f, .32f, .60f, .44f, .90f}, 16, 1, 9, 118, 0x303A0010u,
      {0, .56f, .58f, .66f, 0, .25f, .5f, .04f, 5, .48f, .40f, .22f, .78f, .46f, .30f, .12f}},
+    {"NEON TANGLE", {.5f, .38f, .96f, .84f, .24f, .88f, 1}, {.86f, .62f, .82f, .74f, .72f}, 16, 0, 7, 146, 0x303A0011u,
+     {3, .58f, .62f, .68f, 1, .42f, .76f, .35f, 2, .48f, .56f, .25f, .66f, .30f, .28f, .22f}},
+    {"GOBLIN JUICE", {.5f, .14f, .90f, .70f, .66f, .82f, 0}, {.74f, .34f, .72f, .44f, .88f}, 16, 2, 9, 112, 0x303A0012u,
+     {2, .52f, .48f, .68f, 0, .28f, .56f, .12f, 5, .64f, .38f, .32f, .86f, .52f, .36f, .24f}},
+    {"BUBBLE FREAK", {.5f, .54f, .66f, .44f, .64f, .60f, 1}, {.94f, .26f, .48f, .32f, .94f}, 16, 4, 0, 132, 0x303A0013u,
+     {1, .42f, .66f, .58f, 1, .52f, .82f, .42f, 3, .38f, .62f, .18f, .58f, .38f, .24f, .18f}},
+    {"MELT THE MOON", {.5f, .30f, .72f, .52f, .82f, .54f, 1}, {.58f, .72f, .44f, .62f, .96f}, 16, 3, 5, 96, 0x303A0014u,
+     {0, .46f, .54f, .54f, 1, .24f, .72f, .34f, 6, .58f, .42f, .40f, .90f, .34f, .42f, .38f}},
+    {"ACID KRAKEN", {.5f, .24f, .98f, .92f, .28f, .94f, 0}, {.92f, .78f, .84f, .82f, .66f}, 16, 2, 2, 154, 0x303A0015u,
+     {3, .72f, .52f, .72f, 0, .32f, .64f, .18f, 2, .70f, .48f, .36f, .72f, .42f, .30f, .16f}},
 };
 #define NFACTORY ((int)(sizeof FACTORY / sizeof FACTORY[0]))
 static void factory_make(int i, int slot)
@@ -3346,28 +3359,95 @@ static void factory_make(int i, int slot)
     presets[slot].s = set;
     presets[slot].used = 1;
 }
-static void factory_presets(void)              /* into slots 0.. of an empty bank A, through the settings record */
+static void factory_presets(void)              /* the first eight into an empty bank A */
 {
     settings_t keep = set;
     int i;
-    for (i = 0; i < NFACTORY; i++)
+    for (i = 0; i < 8; i++)
         factory_make(i, i);
     set = keep;
 }
-static int factory_extra_presets(int first)     /* added after the original backed-up factory bank */
+#ifdef FACTORY_BANKS
+static const uint8_t FACTORY_EXTRA_ORDER[] = {
+    12, 13, 14, 15, 16, 17, 18, 19, 20, 8, 9, 10, 11
+};
+static void bytes_zero(void *d, uint32_t n);
+static int sp_same(const char *a, const char *b);
+static int factory_matches(int slot, int i)
+{
+    preset_t original;
+    settings_t keep;
+    int same;
+    if (slot < 0 || slot >= NPRESETS || !presets[slot].used ||
+        !sp_same(presets[slot].name, FACTORY[i].name))
+        return 0;
+    original = presets[slot];
+    keep = set;
+    factory_make(i, slot);
+    same = memcmp(&original.s, &presets[slot].s, sizeof original.s) == 0;
+    presets[slot] = original;
+    set = keep;
+    return same;
+}
+static int factory_find(int i)
+{
+    int slot;
+    for (slot = PRESETS_PER_OBJ * 3; slot < NPRESETS; slot++)
+        if (factory_matches(slot, i))
+            return slot;
+    return -1;
+}
+static int factory_relocate(int i, int target, uint8_t *dirty)
+{
+    int source = factory_find(i);
+    if (source < 0 || source == target || target < 0 || target >= NPRESETS || presets[target].used)
+        return 0;
+    presets[target] = presets[source];
+    bytes_zero(&presets[source], sizeof presets[source]);
+    dirty[source / PRESETS_PER_OBJ] = 1;
+    dirty[target / PRESETS_PER_OBJ] = 1;
+    return 1;
+}
+static int factory_insert(int i, int first, uint8_t *dirty)
+{
+    int slot;
+    if (factory_find(i) >= 0)
+        return 0;
+    for (slot = first; slot < NPRESETS && presets[slot].used; )
+        slot++;
+    if (slot >= NPRESETS)
+        return 0;
+    factory_make(i, slot);
+    dirty[slot / PRESETS_PER_OBJ] = 1;
+    return 1;
+}
+static int factory_extra_presets(void)
 {
     settings_t keep = set;
-    int i, slot, added = 0;
-    for (i = first; i < NFACTORY; i++) {
-        slot = 16 + i;
-        if (slot < NPRESETS && !presets[slot].used) {
-            factory_make(i, slot);
-            added = 1;
-        }
-    }
+    uint8_t dirty[NPRESETS / PRESETS_PER_OBJ] = {0};
+    int g, k, added = 0;
+    for (k = 0; k < (int)(sizeof FACTORY_EXTRA_ORDER / sizeof FACTORY_EXTRA_ORDER[0]); k++)
+        added |= factory_insert(FACTORY_EXTRA_ORDER[k], PRESETS_PER_OBJ * 3 + k, dirty);
+    for (g = 4; g < NPRESETS / PRESETS_PER_OBJ; g++)
+        if (dirty[g] && !preset_flash(g * PRESETS_PER_OBJ))
+            factory_sound_update_failed = 1;
     set = keep;
     return added;
 }
+static int factory_upgrade_presets(uint8_t *dirty)
+{
+    settings_t keep = set;
+    int i, k, changed = 0;
+    for (i = 8; i < 12; i++)
+        changed |= factory_relocate(i, PRESETS_PER_OBJ * 4 + 1 + i - 8, dirty);
+    for (i = 12; i < 16; i++)
+        changed |= factory_relocate(i, PRESETS_PER_OBJ * 3 + i - 12, dirty);
+    for (k = 0; k < (int)(sizeof FACTORY_EXTRA_ORDER / sizeof FACTORY_EXTRA_ORDER[0]); k++)
+        changed |= factory_insert(FACTORY_EXTRA_ORDER[k], PRESETS_PER_OBJ * 3 + k, dirty);
+    set = keep;
+    return changed;
+}
+#endif
 
 static void bytes_copy(void *d, const void *s, uint32_t n)
 {
@@ -3539,19 +3619,23 @@ static void store_load(void)
     }
 #ifdef FACTORY_BANKS
     if (extra_bank_missing)
-        factory_extra_presets(8);
+        factory_extra_presets();
 #endif
     for (i = 0; i < NPRESETS; i++)              /* a preset from another layout is not loaded */
         if (presets[i].used && (presets[i].used != 1u || !settings_ok(&presets[i].s)))
             presets[i].used = 0;
 #ifdef FACTORY_BANKS
     if (factory_sound_upgrade) {
-        int added = factory_extra_presets(12);
-        int saved = !added || plat_store_save(PRESET_OBJ(3), &presets[24], sizeof(preset_t) * PRESETS_PER_OBJ) == 0;
+        uint8_t dirty[NPRESETS / PRESETS_PER_OBJ] = {0};
+        int saved = 1, g;
+        (void)factory_upgrade_presets(dirty);
+        for (g = 3; g <= 4; g++)
+            if (dirty[g] && !preset_flash(g * PRESETS_PER_OBJ))
+                saved = 0;
         if (saved && plat_store_save(OBJ_OPTIONS, &opt, sizeof opt) == 0)
             factory_sound_upgrade = 0;
         else {
-            opt.magic = OPT10_MAGIC;
+            opt.magic = factory_sound_upgrade_from;
             factory_sound_update_failed = 1;
         }
     }

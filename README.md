@@ -6,7 +6,7 @@
   <a href="https://petedave.github.io/AcidTWO/emu/">▶ Play AcidTWO in your browser</a>
   · <a href="https://petedave.github.io/AcidTWO/install/">Install on an FM-1</a>
   · <a href="https://petedave.github.io/AcidTWO/manual/">User guide</a>
-  · <a href="https://petedave.github.io/AcidTWO/firmware/acidtwo-1.0.2.fwsc">Download firmware</a>
+  · <a href="https://petedave.github.io/AcidTWO/firmware/acidtwo-1.0.3.fwsc">Download firmware</a>
 </p>
 
 ![AcidTWO on the FM-1](atek303/art/screen.png)
@@ -24,7 +24,7 @@ channels, sequence them together, and shape the result with shared effects.
 - **Learn the controls:** read the online [user guide](https://petedave.github.io/AcidTWO/manual/)
   or the [guide in this repository](atek303/USER-GUIDE.md).
 - **Get the firmware package:** download
-  [AcidTWO 1.0.2](https://petedave.github.io/AcidTWO/firmware/acidtwo-1.0.2.fwsc).
+  [AcidTWO 1.0.3](https://petedave.github.io/AcidTWO/firmware/acidtwo-1.0.3.fwsc).
 
 ## What makes AcidTWO different?
 

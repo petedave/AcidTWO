@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-01
+
+- **AcidTWO 1.0.3: presets de fábrica reorganizados y ampliados**. Los cuatro sonidos añadidos antes pasan a las ranuras 25–28; se incorporan cinco sonidos nuevos en 29–33, preservando los patrones guardados al actualizar. Verificación: compilación host y pruebas `acidt_voices`, `acidt_voice_presets`, `presets` y `steps64`.
+
 ## 2026-12-29
 
 - **Web del ATEK303: tocarlo en el SMK-37 Pro desde el navegador**, en la portada y en «Try it». Es fm1-emu, de Joakim Eriksson, que ejecuta nuestro paquete publicado sin cambios. A 240 MHz: a 120 avisa de que no le da tiempo y el sonido se corta. Enlace en `tools/site_pages.py` (`SMK_PLAY`), siempre a la versión que se publica.
