@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AcidTWO: AcidTWO User Guide</title>
+<meta name="description" content="AcidTWO User Guide for AcidTWO, a firmware for the M-VAVE FM-1.">
+<style>
+/* paper and ink: warm white paper, ink-blue type, vermilion for what is played, mustard for asides; a shade of the
+   paper for code and callouts (CTL-1's; a firmware may restyle its site) */
+:root {
+  --paper: #fbf8f1; --sheet: #efe9dc; --rule: #ddd4c2; --ink: #1e2b5a; --muted: #5d6585;
+  --hot: #e5482e; --hot-t: #f8d3c9; --cool: #d9a21b; --cool-t: #f5e4b8;
+  --hot-ink: #c23a22;                                 /* the vermilion as text: 4.5:1 on the paper */
+  color-scheme: light;
+}
+body {
+  background: var(--paper); color: var(--ink); margin: 0;
+  font: 400 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  padding-inline: 16px; padding-block: 32px 64px;
+}
+main { max-width: 46rem; margin: 0 auto; }
+.page > .site { max-width: 46rem; margin-inline: auto; }
+main:focus { outline: none; }
+h1, h2, h3 { font-family: inherit; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 .4rem; letter-spacing: .02em; }
+h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 .8rem; padding-top: .8rem; border-top: 2px solid var(--ink); }
+h2 .num { color: var(--hot); margin-right: .5em; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .5rem; }
+p, li { max-width: 65ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin: .2rem 0; }
+li::marker { color: var(--hot); }
+strong { font-weight: 700; }
+a { color: var(--ink); text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--hot-t); }
+:focus-visible { outline: 3px solid var(--hot-ink); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -100px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 0 0 6px 6px; z-index: 1; }
+.skip:focus { top: 0; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; }
+code { background: var(--sheet); padding: .08em .35em; border-radius: 3px; }
+pre { background: var(--sheet); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.45; margin: 0 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { display: none; }
+.table { overflow-x: auto; margin: 0 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--muted); border-bottom: 2px solid var(--ink); }
+td:first-child { white-space: nowrap; }
+.lede { margin-bottom: 1.6rem; }
+.status { background: var(--sheet); border-radius: 6px; padding: 12px 16px; }
+.status p { margin: 0; }
+.site { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: 0 0 1.6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+.site .home { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+.site .home:hover { color: var(--hot-ink); background: none; }
+.site nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .92rem; }
+.site nav a { color: var(--ink); text-underline-offset: 3px; }
+.site nav a[aria-current] { text-decoration: none; color: var(--hot-ink); }
+a.home { color: inherit; text-decoration: none; }
+a.home:hover { background: none; color: var(--hot-ink); }
+main > a.home { display: inline-block; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+.callout { border-left: 4px solid var(--cool); background: var(--cool-t); padding: 10px 16px; margin: 0 0 1.2rem; max-width: 65ch; border-radius: 0 6px 6px 0; }
+.callout p { margin: 0; }
+details { background: var(--sheet); border-radius: 6px; padding: 0 16px; margin: 0 0 1.2rem; }
+details > summary { cursor: pointer; padding: 10px 0; }
+details[open] > summary { margin-bottom: .4rem; }
+details > :last-child { margin-bottom: 1rem; }
+.swatch { display: inline-block; width: .7em; height: .7em; margin-right: .4em; vertical-align: .02em; }
+nav.contents ol { columns: 2 14rem; column-gap: 2rem; padding-left: 1.3rem; }
+.figs { display: flex; flex-wrap: wrap; gap: 20px; margin: .4rem 0 1.6rem; }
+figure { margin: 0; flex: 0 1 auto; }
+figure img { display: block; max-width: 100%; height: auto; }
+figure.shot img { width: 300px; image-rendering: pixelated; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+figure.wide { flex-basis: 100%; }
+figure.wide img { width: 100%; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; max-width: 300px; }
+figure.wide figcaption { max-width: none; }
+nav.contents li { break-inside: avoid; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="page">
+<main id="content" tabindex="-1">
+<a class="home" href="../">AcidTWO</a>
+<h1>AcidTWO User Guide</h1>
+<p>AcidTWO is a dual-voice acid synth and pattern sequencer for the M-VAVE FM-1. It runs two independent ATEK303 voices from one MIDI input. Each voice has its own sound and MIDI channel; effects and the internal pattern are shared.</p>
+<div class="figs"><figure class="shot"><img src="img/acidtwo-overview.png" alt="AcidTWO home overview with two independently controlled voices" loading="lazy"><figcaption>The AcidTWO overview on the FM-1</figcaption></figure></div>
+<h2 id="quick-start">Quick start</h2>
+<ol><li>Connect the FM-1 to USB and switch it on.</li><li>Connect your MIDI source to the FM-1's MIDI input. Send Voice A on channel 3 and Voice B on channel 4, the defaults.</li><li>Press <strong>HOME</strong> to see the overview, then turn <strong>PRESETS</strong> on a voice screen to choose a sound for that voice.</li><li>With <strong>EXT MIDI</strong> off, press <strong>PLAY</strong> to start the internal pattern. Press <strong>SEQ</strong> to make a new pattern.</li><li>Back up your patterns before installing firmware or restoring stock firmware.</li></ol>
+<p>The <a href="../emu/">browser emulator</a> runs AcidTWO without an FM-1. The <a href="../install/">web installer</a> works in Chrome or Edge.</p>
+<h2 id="voices-and-midi-routing">Voices and MIDI routing</h2>
+<p>The FM-1 has one MIDI input, not separate MIDI sockets for the two voices. AcidTWO filters incoming notes by channel and routes them like this:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: Voices and MIDI routing (Voice, Name on screen, Default input channel, Stereo position)"><table><thead><tr><th>Voice</th><th>Name on screen</th><th>Default input channel</th><th>Stereo position</th></tr></thead><tbody><tr><td>Voice A</td><td>MIDI 1</td><td>3</td><td>Left</td></tr><tr><td>Voice B</td><td>MIDI 2</td><td>4</td><td>Right</td></tr></tbody></table></div>
+<p>The dry voice outputs are hard-panned left and right. Delay and reverb are shared effects. Each voice is monophonic: send notes on its channel and the newest note controls that voice. Set the channels on your keyboard, groovebox, or DAW to match. The input channels can be changed independently, or set to <strong>OFF</strong>.</p>
+<h3 id="external-midi-setup">External MIDI setup</h3>
+<ol><li>Press <strong>GLO</strong> to open <strong>OPTIONS</strong>. Holding <strong>OCT-</strong> while pressing <strong>HOME</strong> also opens it.</li><li>Turn <strong>SELECT</strong> to find <strong>MIDI 1 INPUT</strong>, <strong>MIDI 2 INPUT</strong>, or <strong>EXT MIDI</strong>.</li><li>Turn <strong>K1</strong> to choose a channel or switch the option on or off.</li><li>Press <strong>HOME</strong> or another button to leave OPTIONS and save the choice.</li></ol>
+<p>With <strong>EXT MIDI</strong> on, channel 3 (or the configured MIDI 1 INPUT) plays Voice A and channel 4 (MIDI 2 INPUT) plays Voice B. Incoming MIDI Start and Continue do not launch the internal sequencer. MIDI Clock can still synchronize tempo-based effects. With EXT MIDI off, use PLAY, SEQ, and the internal sequencer normally.</p>
+<h2 id="screens-and-controls">Screens and controls</h2>
+<h3 id="home-screens">HOME screens</h3>
+<p>Press <strong>HOME</strong> to cycle between:</p>
+<ol><li><strong>Overview</strong> - both animated voice characters and the current sound names.</li><li><strong>Voice A / MIDI 1</strong> - controls for the first voice.</li><li><strong>Voice B / MIDI 2</strong> - controls for the second voice.</li></ol>
+<p>Voice A is cyan and Voice B is amber. On the overview:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: HOME screens (Encoder, Control)"><table><thead><tr><th>Encoder</th><th>Control</th></tr></thead><tbody><tr><td>K1</td><td>Voice A cutoff</td></tr><tr><td>K2</td><td>Voice B cutoff</td></tr><tr><td>K3</td><td>Tempo</td></tr><tr><td>K4</td><td>Shared delay mix</td></tr></tbody></table></div>
+<p>On either voice screen, the first bank is:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: HOME screens (Encoder, Filter / envelope bank)"><table><thead><tr><th>Encoder</th><th>Filter / envelope bank</th></tr></thead><tbody><tr><td>K1</td><td>Cutoff</td></tr><tr><td>K2</td><td>Resonance</td></tr><tr><td>K3</td><td>Envelope modulation</td></tr><tr><td>K4</td><td>Decay</td></tr></tbody></table></div>
+<p>Press <strong>SEL</strong> on a voice screen to switch banks. The second bank controls that voice's <strong>accent</strong>, <strong>tuning</strong>, <strong>wave</strong>, and <strong>MIDI channel</strong> on K1-K4. Press SEL again to return to the filter and envelope bank. <strong>ALGO</strong> changes the selected voice's wave from any page.</p>
+<p>Hold <strong>SEQ</strong> on a voice screen for about half a second, until the display indicates mutation, then release it to mutate that voice's sound patch. This does not mutate the pattern or the other voice. The overview shows the matching saved sound name, or <strong>CUSTOM</strong> when the patch has been edited.</p>
+<h3 id="page-buttons">Page buttons</h3>
+<p>Each page button opens its own group of pages; press it again to move through that group:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: Page buttons (Button, Pages)"><table><thead><tr><th>Button</th><th>Pages</th></tr></thead><tbody><tr><td><strong>HOME</strong></td><td>Overview, Voice A, Voice B</td></tr><tr><td><strong>FX</strong></td><td>DRIVE, LOW CUT, CHORUS, DELAY, REVERB</td></tr><tr><td><strong>LFO</strong></td><td>LFO 1, LFO 2</td></tr><tr><td><strong>EDIT</strong></td><td>Step editor, EUCLID, TURING, PATTERN, SEQ</td></tr><tr><td><strong>SEL</strong></td><td>Pattern list</td></tr><tr><td><strong>ENV</strong></td><td>Scales</td></tr><tr><td><strong>GLO</strong></td><td>OPTIONS</td></tr></tbody></table></div>
+<p><strong>SELECT</strong> controls tempo on the main pages. In the step editor it moves the selected step; in a list it moves the selection. The header names the current page. The K1-K4 assignments follow the page that is open.</p>
+<h3 id="effects">Effects</h3>
+<p>The effects are common to both voices and are saved with the pattern preset.</p>
+<ul><li><strong>DRIVE</strong> selects and adjusts the distortion. Available types include OVERDRIVE, RAT, FUZZ, and CRUSH.</li><li><strong>LOW CUT</strong> removes bass after DRIVE and before the other effects. It can be OFF or set to 60, 90, 130, 190, 280, 400, or 600 Hz.</li><li><strong>CHORUS</strong> offers chorus, flanger, and phaser styles.</li><li><strong>DELAY</strong> is tempo-synchronized and has a shared mix control on the overview.</li><li><strong>REVERB</strong> is a stereo room effect, with decay, damping, size, and mix controls.</li></ul>
+<p>To hear an effect, raise its mix; lower it again to return toward the dry sound.</p>
+<h3 id="lfos">LFOs</h3>
+<p>Press <strong>LFO</strong> to open LFO 1 and press again for LFO 2. Each has <strong>DEPTH</strong>, <strong>WAVE</strong>, <strong>RATE</strong>, and <strong>DEST</strong> controls. The waves are sine, triangle, and smoothed random. Rates are synchronized to tempo, from multi-bar cycles down to sixteenth notes. Destinations include cutoff, resonance, envelope modulation, decay, accent, drive, delay mix, and reverb mix. LFO 1 starts at zero depth; LFO 2 starts with resonance as its destination. LFOs follow the sequencer and external MIDI Clock.</p>
+<h2 id="playing-and-editing-patterns">Playing and editing patterns</h2>
+<h3 id="play-seq-and-transport">PLAY, SEQ, and transport</h3>
+<ul><li><strong>PLAY</strong> starts or stops the internal sequencer.</li><li>Tap <strong>SEQ</strong> to generate a new pattern. If playback is running, the new pattern waits for the next bar; <strong>NEXT</strong> indicates a queued change.</li><li>Hold <strong>SEQ</strong> for about half a second to request a mutation. While playing, it takes effect at the end of the pattern.</li><li><strong>OCT- + REC</strong> undoes the last pattern edit or mutation. It also cancels a queued sequence change.</li><li>Incoming MIDI Clock can synchronize the sequencer. The internal tempo is shown on the main pages; the delay and LFOs follow the clock when it is present.</li></ul>
+<p>The generator alternates between the original acid-line algorithm and a riff generator. Riffs use different rhythmic styles and motifs; a generated line is reproducible from its stored seed. Generating a new pattern replaces unsaved sequence edits.</p>
+<h3 id="step-editor">Step editor</h3>
+<p>Open <strong>EDIT</strong> and select the editor page. Press <strong>REC</strong> to enter step editing. The FM-1's 16 white keys represent the visible 16-step page:</p>
+<ul><li>Tap a key to add a note or remove the note already there. A hard press adds an accent.</li><li>Hold a key for roughly 0.4 seconds to select that step for knob editing.</li><li><strong>K1</strong> changes pitch by semitones; <strong>K2</strong> changes octave; <strong>K3</strong> chooses accent and/or slide; <strong>K4</strong> chooses REST, NOTE, or TIE.</li><li><strong>SELECT</strong> moves through the pattern. The visible page follows the cursor.</li><li>The first four black keys select a 16-step page. Patterns can be up to 64 steps long.</li><li><strong>OCT- + REC</strong> undoes the last edit.</li></ul>
+<p>In EUCLID, REC stays on the Euclidean ring. From other EDIT pages it opens the step editor. Step locks are separate from the saved pattern and are not stored in a preset.</p>
+<h3 id="euclid">EUCLID</h3>
+<p>EUCLID lays hits around the sequence. Its four controls are:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: EUCLID (Encoder, EUCLID control)"><table><thead><tr><th>Encoder</th><th>EUCLID control</th></tr></thead><tbody><tr><td>K1</td><td>HITS</td></tr><tr><td>K2</td><td>STEPS</td></tr><tr><td>K3</td><td>ROTATE</td></tr><tr><td>K4</td><td>ACCENTS</td></tr></tbody></table></div>
+<p>HITS chooses how many steps play, STEPS sets the loop length, and ROTATE moves the hits around the loop. ACCENTS changes the accents on those hits. Press <strong>SEQ</strong> on the EUCLID page to generate a new line using the Euclidean rhythm.</p>
+<h3 id="turing">TURING</h3>
+<p>TURING changes the notes as the pattern plays while retaining its rhythm and articulation:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: TURING (Encoder, TURING control)"><table><thead><tr><th>Encoder</th><th>TURING control</th></tr></thead><tbody><tr><td>K1</td><td>LOCK - how often notes stay unchanged</td></tr><tr><td>K2</td><td>NOTES - the number of notes in the repeating note loop, or ALL</td></tr><tr><td>K3</td><td>RANGE - the pitch range for new notes</td></tr><tr><td>K4</td><td>ACCENTS</td></tr></tbody></table></div>
+<p>At 100% LOCK the notes stay unchanged. Lower LOCK values allow notes to change in the selected scale. <strong>OCT- + REC</strong> restores the line from before TURING changes. The LOCK, NOTES, and RANGE controls are performance settings; the changed notes can be saved as part of a pattern.</p>
+<h3 id="pattern-controls">PATTERN controls</h3>
+<p>The PATTERN page edits the current sequence from its stored seed:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: PATTERN controls (Encoder, Control)"><table><thead><tr><th>Encoder</th><th>Control</th></tr></thead><tbody><tr><td>K1</td><td>DENSITY</td></tr><tr><td>K2</td><td>RANGE</td></tr><tr><td>K3</td><td>ACCENTS</td></tr><tr><td>K4</td><td>SLIDES</td></tr></tbody></table></div>
+<p>DENSITY removes and restores generated steps without overwriting their notes. RANGE changes pitch, ACCENTS changes accents, and SLIDES changes slides. These controls preserve manual edits and alter only the attribute they control. Undo can restore the previous pattern state.</p>
+<h3 id="seq-page-length-rate-and-swing">SEQ page: length, rate, and swing</h3>
+<p>The SEQ page controls pattern length, tempo, rate, and swing. Length can be from 1 to 64 steps. Rate changes the duration of a step without changing the tempo; supported rates range from one bar to 1/32, including triplets. Swing delays the second step of each pair at supported straight rates. Tempo-based delay and LFOs remain synchronized.</p>
+<p>Hold <strong>SEQ + OCT-</strong> or <strong>SEQ + OCT+</strong> to halve or double the rate from any page. The rate is saved with the pattern.</p>
+<h3 id="step-loop">Step loop</h3>
+<p>Hold <strong>SEQ</strong> and press two white keys to loop between those steps. The loop is temporary and is not saved with the pattern. Press one white key while holding SEQ to cancel the loop and set the last step. Loading a different pattern clears the loop.</p>
+<h2 id="scales-and-tuning">Scales and tuning</h2>
+<p>Press <strong>ENV</strong> to open the scale page. <strong>SELECT</strong> or K1 chooses a scale; K2 changes ROOT. The scale list includes chromatic, acid, common musical scales, and microtonal scales. Notes entered from the FM-1 keys outside the selected scale are fitted to the nearest scale note while stopped and in the editor. During sequencer playback, keys transpose the pattern; incoming external MIDI notes are not altered by the scale.</p>
+<p>Scale and root are part of the pattern preset. If a pattern contains notes outside the chosen scale, selecting a different scale maps them for playback; returning to CHROMATIC preserves their chromatic pitches.</p>
+<h2 id="pattern-presets">Pattern presets</h2>
+<p>Presets store a pattern, both voice patches, effects, tempo, scale, root, and related sequence settings. They do not store device-wide OPTIONS or temporary step locks.</p>
+<ul><li>Turn <strong>PRESETS</strong> away from a voice screen to browse whole pattern presets. On a voice screen it loads only that voice's named sound.</li><li>Press <strong>SEL</strong> to open or use the pattern list. While stopped, a selected pattern loads immediately; while playing, browsing can queue it for the end of the current pattern. Press SEL in the list to load the highlighted pattern immediately.</li><li>The FM-1 has banks A and B of 64 patterns. <strong>PRESETS</strong> changes bank; SELECT or the first four black keys selects the visible group of 16. White keys load the corresponding pattern.</li><li>Press <strong>SAVE</strong> and a white key to save the current pattern and both voice sounds to that slot. If the slot is occupied, press the same key again to confirm overwrite.</li><li><strong>ENV</strong> twice in the pattern list deletes the selected pattern; the first press warns.</li><li><strong>OCT- + REC</strong> undoes sequence edits; it does not restore a saved preset that has been overwritten.</li></ul>
+<p>Factory patches are installed only in empty slots; saved patterns are never overwritten. After the original ATEK303 factory bank (slots 1-24), the preferred AcidTWO layout is ACID WRAITH, CHROME FANG, VIOLET FOG, and SUB ZERO in slots 25-28; the five new sounds in slots 29-33; and LASER ACID, SUBTERRANEAN, ACID BLOOM, and NIGHT DRIVER in slots 34-37. During an upgrade, existing factory patches move to this layout only when their destination slots are empty. If a slot is occupied, the pattern is preserved and any missing factory sound is placed in the next available slot.</p>
+<p>The five new sounds are NEON TANGLE, GOBLIN JUICE, BUBBLE FREAK, MELT THE MOON, and ACID KRAKEN.</p>
+<p><strong>OPTIONS &gt; PATTERN LOADS</strong> selects whether loading a pattern loads <strong>ALL</strong> settings (the default) or <strong>SEQ ONLY</strong>. SEQ ONLY leaves the current sounds and effects in place.</p>
+<h2 id="options-and-backup">OPTIONS and backup</h2>
+<p>Press <strong>GLO</strong> or hold <strong>OCT-</strong> and press <strong>HOME</strong> to open OPTIONS. Turn SELECT to choose an option and K1 to change it. These settings are device-wide, not saved in individual presets. Press HOME or another button to close OPTIONS.</p>
+<p>OPTIONS includes display color and contrast, MIDI input channels, EXT MIDI, pattern-loading behavior, sound model, and MIDI timing settings. Review OPTIONS after installing if the FM-1 is connected to an external sequencer.</p>
+<p>Before installing firmware, use the <a href="../backup/">backup page</a> to save your patterns. The <a href="../install/">web installer</a> can restore the FM-1's stock firmware. Installing custom firmware is at your own risk.</p>
+<h2 id="browser-emulator">Browser emulator</h2>
+<p>Open the <a href="../emu/">online emulator</a> in a modern browser to play without hardware. To serve a local build from Terminal:</p>
+<pre tabindex="0" role="region" aria-label="Command: Browser emulator"><code>cd atek303
+./build.sh --web
+cd app/build/emu
+python3 -m http.server 8000</code></pre>
+<p>Then open <code>http://localhost:8000</code> in Chrome or Edge. After rebuilding, force-refresh with <strong>Command-Shift-R</strong> so the browser loads the new app.</p>
+<h2 id="version-1-0-3-factory-presets">Version 1.0.3 factory presets</h2>
+<p>Version 1.0.3 places the four previously added sounds immediately after the original factory bank and adds five new presets. The upgrade preserves saved patterns and only relocates a matching factory preset into an empty destination slot.</p>
+<h2 id="version-1-0-2-and-audio-latency">Version 1.0.2 and audio latency</h2>
+<p>Version 1.0.2 uses audio-ahead rendering to give short render spikes an extra buffer block of headroom. This adds about <strong>5.8 ms</strong> of output latency. It may reduce clicks caused by brief render spikes, but this needs to be confirmed on the FM-1. If clicks persist, note whether they happen while playing or stopped, which control you changed, and whether the internal sequencer or external MIDI was active.</p>
+<p>For source, build instructions, and the ATEK303 feature history, see the <a href="https://github.com/petedave/AcidTWO">AcidTWO GitHub repository</a>.</p>
+</main>
+</div>
+</body>
+</html>
